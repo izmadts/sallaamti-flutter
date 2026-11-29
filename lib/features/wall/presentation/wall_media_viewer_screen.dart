@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../data/wall_repository.dart';
+import 'wall_media_download.dart';
 
 // Full-screen, swipeable, pinch-to-zoom view of a post's media — what
 // tapping a photo (or the expand button on a video) in the feed opens.
@@ -10,7 +11,9 @@ import '../data/wall_repository.dart';
 class WallMediaViewerScreen extends StatefulWidget {
   final List<WallMediaItem> media;
   final int initialIndex;
-  const WallMediaViewerScreen({super.key, required this.media, this.initialIndex = 0});
+  // Community Posts only — see downloadWallMedia().
+  final bool allowDownload;
+  const WallMediaViewerScreen({super.key, required this.media, this.initialIndex = 0, this.allowDownload = false});
 
   @override
   State<WallMediaViewerScreen> createState() => _WallMediaViewerScreenState();
@@ -35,6 +38,13 @@ class _WallMediaViewerScreenState extends State<WallMediaViewerScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         title: widget.media.length > 1 ? Text('${_page + 1} / ${widget.media.length}') : null,
+        actions: [
+          if (widget.allowDownload)
+            IconButton(
+              icon: const Icon(Icons.download_rounded),
+              onPressed: () => downloadWallMedia(context, [widget.media[_page]]),
+            ),
+        ],
       ),
       body: PageView.builder(
         controller: _pageController,

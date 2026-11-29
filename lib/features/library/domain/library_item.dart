@@ -25,6 +25,10 @@ class LibraryItem {
   final String? reviewNote;
   final String? pdfUrl;
   final String? shareUrl;
+  // Audio books (owner, 29 Nov 2026): an item may have audio, a PDF, or both.
+  final bool hasPdf;
+  final bool hasAudio;
+  final String? audioUrl;
 
   LibraryItem({
     required this.id,
@@ -43,6 +47,9 @@ class LibraryItem {
     this.reviewNote,
     this.pdfUrl,
     this.shareUrl,
+    this.hasPdf = true,
+    this.hasAudio = false,
+    this.audioUrl,
   });
 
   // "1.2 MB" / "480 KB" — same thresholds as LibraryItem::fileSizeHuman()
@@ -70,6 +77,9 @@ class LibraryItem {
         reviewNote: json['review_note'] as String?,
         pdfUrl: json['pdf_url'] as String?,
         shareUrl: json['share_url'] as String?,
+        hasPdf: json['has_pdf'] as bool? ?? true,
+        hasAudio: json['has_audio'] as bool? ?? false,
+        audioUrl: json['audio_url'] as String?,
       );
 }
 

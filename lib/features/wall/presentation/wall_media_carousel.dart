@@ -11,7 +11,8 @@ import 'wall_media_viewer_screen.dart';
 // photo/video keeps using the simpler existing rendering.
 class WallMediaCarousel extends StatefulWidget {
   final List<WallMediaItem> media;
-  const WallMediaCarousel({super.key, required this.media});
+  final bool allowDownload;
+  const WallMediaCarousel({super.key, required this.media, this.allowDownload = false});
 
   @override
   State<WallMediaCarousel> createState() => _WallMediaCarouselState();
@@ -29,7 +30,7 @@ class _WallMediaCarouselState extends State<WallMediaCarousel> {
 
   void _openViewer(BuildContext context, int index) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => WallMediaViewerScreen(media: widget.media, initialIndex: index),
+      builder: (_) => WallMediaViewerScreen(media: widget.media, initialIndex: index, allowDownload: widget.allowDownload),
     ));
   }
 

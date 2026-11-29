@@ -52,6 +52,8 @@ dependencies:
   # actually running, not a hardcoded constant someone forgets to bump.
   package_info_plus: ^8.3.0
   facebook_app_events: ^0.19.4
+  # Saves Community Post photos / GIFs / videos to the gallery (Wall download).
+  gal: ^2.3.2
   firebase_core: ^4.1.1
   firebase_messaging: ^16.0.3
   flutter_local_notifications: ^19.5.0

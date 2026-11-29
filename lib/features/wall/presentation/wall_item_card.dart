@@ -8,6 +8,7 @@ import '../../../shared/widgets/html_text.dart';
 import '../../../shared/widgets/selectable_linkified_text.dart';
 import '../data/wall_repository.dart';
 import 'wall_comments_screen.dart';
+import 'wall_media_download.dart';
 import 'wall_media_carousel.dart';
 import 'wall_media_viewer_screen.dart';
 
@@ -95,6 +96,16 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     }
   }
 
+  // Everything a Community Post shows: the carousel, or the single
+  // photo / video fields older posts use.
+  List<WallMediaItem> get _downloadableMedia {
+    if (_item.media.isNotEmpty) return _item.media;
+    return [
+      if (_item.photoUrl != null) WallMediaItem(type: 'image', url: _item.photoUrl!),
+      if (_item.videoUrl != null) WallMediaItem(type: 'video', url: _item.videoUrl!),
+    ];
+  }
+
   void _openComments() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => WallCommentsScreen(item: _item)));
   }
@@ -134,7 +145,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
               child: Text(l10n.pinnedLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
             ),
           if (_item.media.length > 1)
-            WallMediaCarousel(media: _item.media)
+            WallMediaCarousel(media: _item.media, allowDownload: _item.type == 'post')
           else if (_item.photoUrl != null)
             // Full photo, not cropped — a fixed AspectRatio + BoxFit.cover
             // here forced every photo into a 16:10 box, chopping off most of
@@ -143,7 +154,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
             // photo's own real proportions.
             GestureDetector(
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => WallMediaViewerScreen(media: [WallMediaItem(type: 'image', url: _item.photoUrl!)]),
+                builder: (_) => WallMediaViewerScreen(media: [WallMediaItem(type: 'image', url: _item.photoUrl!)], allowDownload: _item.type == 'post'),
               )),
               child: Image.network(
                 _item.photoUrl!,
@@ -156,7 +167,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
               ),
             )
           else if (!isDua && _item.videoUrl != null)
-            WallMediaCarousel(media: [WallMediaItem(type: 'video', url: _item.videoUrl!)]),
+            WallMediaCarousel(media: [WallMediaItem(type: 'video', url: _item.videoUrl!)], allowDownload: _item.type == 'post'),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -247,6 +258,17 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                         ),
                       ),
                     const Spacer(),
+                    if (_item.viewsCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(
+                          children: [
+                            Icon(Icons.visibility_outlined, size: 17, color: Colors.grey.shade600),
+                            const SizedBox(width: 3),
+                            Text(_compactCount(_item.viewsCount), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                          ],
+                        ),
+                      ),
                     InkWell(
                       onTap: _openComments,
                       borderRadius: BorderRadius.circular(20),
@@ -275,6 +297,15 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                         ),
                       ),
                     ),
+                    if (_item.type == 'post' && _downloadableMedia.isNotEmpty)
+                      InkWell(
+                        onTap: () => downloadWallMedia(context, _downloadableMedia),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(Icons.download_rounded, size: 19, color: Colors.grey.shade600),
+                        ),
+                      ),
                     if (_item.shareUrl != null)
                       InkWell(
                         onTap: _share,
@@ -286,6 +317,41 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                       ),
                   ],
                 ),
+                // Newest comments right under the post (they used to be
+                // reachable only through the comment icon).
+                if (_item.latestComments.isNotEmpty) ...[
+                  const Divider(height: 16),
+                  for (final c in _item.latestComments)
+                    InkWell(
+                      onTap: _openComments,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: '${c.author?.name ?? AppLocalizations.of(context)!.wallCommentAnonymousName}  ',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            TextSpan(text: c.body),
+                          ]),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  if (_item.commentsCount > _item.latestComments.length)
+                    InkWell(
+                      onTap: _openComments,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          AppLocalizations.of(context)!.wallViewAllComments(_item.commentsCount),
+                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -400,4 +466,11 @@ class _ReactionChip extends StatelessWidget {
       ),
     );
   }
+}
+
+// 950 -> "950", 1200 -> "1.2K", 3400000 -> "3.4M".
+String _compactCount(int n) {
+  if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(n >= 10000000 ? 0 : 1)}M';
+  if (n >= 1000) return '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K';
+  return '$n';
 }

@@ -67,12 +67,7 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
     final l10n = AppLocalizations.of(context)!;
     if (!_formKey.currentState!.validate()) return;
 
-    final profile = ref.read(nikahControllerProvider).profile;
-    if (_photo == null && profile?.hasPhoto != true) {
-      setState(() => _error = l10n.nikahAddPhotoRequired);
-      return;
-    }
-
+    // Photo and CNIC are optional (owner, 29 Nov 2026).
     setState(() {
       _busy = true;
       _error = null;

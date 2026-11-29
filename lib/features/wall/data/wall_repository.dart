@@ -68,6 +68,10 @@ class WallItem {
   final Map<String, int> reactionCounts;
   final String? myReaction;
   final int commentsCount;
+  // Owner (29 Nov 2026): newest two comments shown under the post, and how
+  // many members have seen it.
+  final List<WallComment> latestComments;
+  final int viewsCount;
   final bool isSaved;
   final DateTime createdAt;
   final String? shareUrl;
@@ -93,6 +97,8 @@ class WallItem {
     required this.reactionCounts,
     this.myReaction,
     required this.commentsCount,
+    this.latestComments = const [],
+    this.viewsCount = 0,
     required this.isSaved,
     required this.createdAt,
     this.shareUrl,
@@ -124,6 +130,8 @@ class WallItem {
         reactionCounts: reactionCounts ?? this.reactionCounts,
         myReaction: clearMyReaction ? null : (myReaction ?? this.myReaction),
         commentsCount: commentsCount,
+        latestComments: latestComments,
+        viewsCount: viewsCount,
         isSaved: isSaved ?? this.isSaved,
         createdAt: createdAt,
         shareUrl: shareUrl,
@@ -147,6 +155,8 @@ class WallItem {
         reactionCounts: Map<String, int>.from((json['reaction_counts'] as Map?)?.map((k, v) => MapEntry(k.toString(), _asInt(v) ?? 0)) ?? {}),
         myReaction: json['my_reaction'] as String?,
         commentsCount: _asInt(json['comments_count']) ?? 0,
+        latestComments: _asList(json['latest_comments']).map((e) => WallComment.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+        viewsCount: _asInt(json['views_count']) ?? 0,
         isSaved: json['is_saved'] as bool? ?? false,
         createdAt: DateTime.parse(json['created_at'] as String),
         shareUrl: json['share_url'] as String?,

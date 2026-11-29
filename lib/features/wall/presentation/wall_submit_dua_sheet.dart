@@ -37,6 +37,18 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
     });
   }
 
+  Future<void> _pickGif() async {
+    final picked = await ImagePicker().pickMedia();
+    if (picked == null) return;
+    if (!picked.path.toLowerCase().endsWith('.gif')) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.wallChooseGifMessage)));
+      }
+      return;
+    }
+    if (_images.length < 10) setState(() => _images.add(File(picked.path)));
+  }
+
   void _removeImage(int index) => setState(() => _images.removeAt(index));
 
   Future<void> _submit() async {
@@ -149,6 +161,23 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
                         border: Border.all(color: Colors.grey.shade300),
                       ),
                       child: Icon(Icons.add_photo_alternate_outlined, color: Colors.grey.shade500),
+                    ),
+                  ),
+                if (_images.length < 10)
+                  InkWell(
+                    onTap: _pickGif,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Center(
+                        child: Text('GIF', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.grey.shade600)),
+                      ),
                     ),
                   ),
               ],

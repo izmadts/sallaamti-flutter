@@ -10,6 +10,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../data/library_download_manager.dart';
 import '../data/library_repository.dart';
 import '../domain/library_item.dart';
+import 'library_audio_player.dart';
 
 final libraryItemProvider = FutureProvider.autoDispose.family<LibraryItem, String>((ref, slug) => ref.watch(libraryRepositoryProvider).show(slug));
 
@@ -35,7 +36,9 @@ class _LibraryDetailScreenState extends ConsumerState<LibraryDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _downloadProgress = 0);
     try {
-      await ref.read(libraryDownloadManagerProvider).download(
+      await ref
+          .read(libraryDownloadManagerProvider)
+          .download(
             item,
             onProgress: (received, total) {
               if (total > 0 && mounted) setState(() => _downloadProgress = received / total);
@@ -116,19 +119,26 @@ class _LibraryDetailScreenState extends ConsumerState<LibraryDetailScreen> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: item.coverUrl != null
-                    ? Image.network(item.coverUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => _CoverFallback(title: item.title, seed: seed))
+                    ? Image.network(
+                        item.coverUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _CoverFallback(title: item.title, seed: seed),
+                      )
                     : _CoverFallback(title: item.title, seed: seed),
               ),
             ),
             const SizedBox(height: 20),
             Text(item.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, height: 1.6)),
             const SizedBox(height: 10),
-            if (item.description != null) ...[
-              Text(item.description!, style: const TextStyle(height: 1.9)),
-              const SizedBox(height: 10),
-            ],
+            if (item.description != null) ...[Text(item.description!, style: const TextStyle(height: 1.9)), const SizedBox(height: 10)],
             Text(
-              [if (item.pages != null) l10n.pagesCountLabel(item.pages!), 'PDF', if (item.fileSizeHuman != null) item.fileSizeHuman!, l10n.freeLabel].join(' · '),
+              [
+                if (item.pages != null && item.hasPdf) l10n.pagesCountLabel(item.pages!),
+                if (item.hasPdf) 'PDF',
+                if (item.hasPdf && item.fileSizeHuman != null) item.fileSizeHuman!,
+                if (item.hasAudio) '🎧 ${l10n.libraryAudioBookLabel}',
+                l10n.freeLabel,
+              ].join(' · '),
               style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
             ),
             if (item.reviewNote != null) ...[
@@ -136,62 +146,65 @@ class _LibraryDetailScreenState extends ConsumerState<LibraryDetailScreen> {
               Text('✅ ${item.reviewNote}', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
             ],
             const SizedBox(height: 20),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: seed, minimumSize: const Size.fromHeight(50)),
-              icon: const Icon(Icons.menu_book),
-              label: Text(l10n.libraryReadButton),
-              onPressed: () => context.push('/library/${item.slug}/read', extra: item),
-            ),
-            const SizedBox(height: 10),
-            if (_downloadProgress != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: LinearProgressIndicator(value: _downloadProgress == 0 ? null : _downloadProgress),
-              )
-            else if (isUpToDate)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.check_circle, color: Colors.green),
-                      label: Text(l10n.libraryDownloadedLabel),
-                      onPressed: null,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: l10n.libraryDeleteDownloadTooltip,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _deleteDownload(item),
-                  ),
-                ],
-              )
-            else
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), side: BorderSide(color: seed)),
-                icon: const Icon(Icons.download_outlined),
-                label: Text(l10n.libraryDownloadButton),
-                onPressed: () => _download(item),
+            if (item.audioUrl != null) ...[LibraryAudioPlayer(url: item.audioUrl!, color: seed), const SizedBox(height: 14)],
+            if (item.pdfUrl != null) ...[
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: seed, minimumSize: const Size.fromHeight(50)),
+                icon: const Icon(Icons.menu_book),
+                label: Text(l10n.libraryReadButton),
+                onPressed: () => context.push('/library/${item.slug}/read', extra: item),
               ),
-            const SizedBox(height: 10),
+              const SizedBox(height: 10),
+              if (_downloadProgress != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(value: _downloadProgress == 0 ? null : _downloadProgress),
+                )
+              else if (isUpToDate)
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.check_circle, color: Colors.green),
+                        label: Text(l10n.libraryDownloadedLabel),
+                        onPressed: null,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(tooltip: l10n.libraryDeleteDownloadTooltip, icon: const Icon(Icons.delete_outline), onPressed: () => _deleteDownload(item)),
+                  ],
+                )
+              else
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    side: BorderSide(color: seed),
+                  ),
+                  icon: const Icon(Icons.download_outlined),
+                  label: Text(l10n.libraryDownloadButton),
+                  onPressed: () => _download(item),
+                ),
+              const SizedBox(height: 10),
+            ],
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.share_outlined),
-                    label: Text(l10n.shareButton),
-                    onPressed: () => _shareLink(item),
-                  ),
+                  child: OutlinedButton.icon(icon: const Icon(Icons.share_outlined), label: Text(l10n.shareButton), onPressed: () => _shareLink(item)),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF25D366), side: const BorderSide(color: Color(0xFF25D366))),
-                    icon: const Icon(Icons.chat_outlined),
-                    label: Text(l10n.libraryPdfWhatsappButton),
-                    onPressed: () => _sharePdfFile(item),
+                if (item.pdfUrl != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF25D366),
+                        side: const BorderSide(color: Color(0xFF25D366)),
+                      ),
+                      icon: const Icon(Icons.chat_outlined),
+                      label: Text(l10n.libraryPdfWhatsappButton),
+                      onPressed: () => _sharePdfFile(item),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ],
@@ -212,7 +225,11 @@ class _CoverFallback extends StatelessWidget {
       color: seed,
       padding: const EdgeInsets.all(20),
       alignment: Alignment.center,
-      child: Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18),
+      ),
     );
   }
 }
