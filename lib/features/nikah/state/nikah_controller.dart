@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/analytics/meta_app_events.dart';
 import '../../../core/api/api_exception.dart';
 import '../../auth/state/auth_controller.dart';
 import '../data/nikah_repository.dart';
@@ -44,6 +46,13 @@ class NikahController extends StateNotifier<NikahState> {
     try {
       final profile = await _repository.getMyProfile();
       state = NikahState(status: NikahLoadStatus.loaded, profile: profile);
+      if (profile != null && profile.paymentStatus == 'confirmed') {
+        unawaited(logVerificationFeeConfirmedOnce(
+          profileId: profile.id,
+          amount: double.tryParse(profile.paymentAmount ?? '') ?? 0,
+          confirmedAt: profile.paymentConfirmedAt,
+        ));
+      }
     } on ApiException catch (e) {
       state = NikahState(status: NikahLoadStatus.loaded, error: e.message);
     } catch (_) {

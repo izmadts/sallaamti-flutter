@@ -44,6 +44,8 @@ class NikahProfile {
   final String visibility;
   final bool isActive;
   final String paymentStatus;
+  final String? paymentRejectionReason;
+  final DateTime? paymentConfirmedAt;
   final String? paymentAmount;
   final NikahPaymentInstructions paymentInstructions;
   // "Paused for non-payment" vs the member's own separate voluntary
@@ -107,6 +109,8 @@ class NikahProfile {
     required this.visibility,
     required this.isActive,
     required this.paymentStatus,
+    this.paymentRejectionReason,
+    this.paymentConfirmedAt,
     this.paymentAmount,
     required this.paymentInstructions,
     this.isPausedForNonPayment = false,
@@ -167,6 +171,8 @@ class NikahProfile {
     visibility: json['visibility'] as String,
     isActive: json['is_active'] as bool? ?? true,
     paymentStatus: json['payment_status'] as String,
+    paymentRejectionReason: json['payment_rejection_reason'] as String?,
+    paymentConfirmedAt: DateTime.tryParse(json['payment_confirmed_at'] as String? ?? ''),
     paymentAmount: json['payment_amount']?.toString(),
     paymentInstructions: NikahPaymentInstructions.fromJson(
       json['payment_instructions'] as Map<String, dynamic>? ?? const {},

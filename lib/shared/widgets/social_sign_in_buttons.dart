@@ -10,8 +10,19 @@ import '../../l10n/generated/app_localizations.dart';
 // Google only — Facebook login was dropped (recurring native-SDK/key-hash
 // breakage across this app's whole history, see the auth debugging trail
 // in SocialAuthService's own git log; Google alone covers the login need).
+enum SocialDivider { above, below, none }
+
 class SocialSignInButtons extends ConsumerStatefulWidget {
-  const SocialSignInButtons({super.key});
+  const SocialSignInButtons({super.key, this.divider = SocialDivider.above, this.autoStart = false});
+
+  // Where the "or ..." divider sits. Login/register put Google first, so
+  // the divider goes below it, leading into the email/phone form.
+  final SocialDivider divider;
+
+  // Opens Google's account picker as soon as the widget appears — used on
+  // the first screen after the splash so a new member can sign in with one
+  // tap. Cancelling just leaves the screen's other options in place.
+  final bool autoStart;
 
   @override
   ConsumerState<SocialSignInButtons> createState() => _SocialSignInButtonsState();
@@ -20,13 +31,33 @@ class SocialSignInButtons extends ConsumerStatefulWidget {
 class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action) async {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_busy) _signIn(silentCancel: true);
+      });
+    }
+  }
+
+  Future<void> _signIn({bool silentCancel = false}) => _run(() async {
+        final token = await SocialAuthService.signInWithGoogle();
+        if (token != null) {
+          await ref.read(authControllerProvider.notifier).socialGoogle(token);
+        }
+      }, silentCancel: silentCancel);
+
+  Future<void> _run(Future<void> Function() action, {bool silentCancel = false}) async {
     setState(() => _busy = true);
     try {
       await action();
     } on ApiException catch (e) {
       _showError(e.message);
     } on GoogleSignInException catch (e) {
+      // The automatic picker on the first screen: closing it is a normal
+      // choice ("I'll use email/phone"), not an error worth a snackbar.
+      if (silentCancel && e.code == GoogleSignInExceptionCode.canceled) return;
       // Surfaces the real native-SDK failure (e.g. clientConfigurationError,
       // providerConfigurationError) instead of a generic message — this is
       // the only signal we get for Google sign-in config problems without
@@ -50,9 +81,7 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Column(
-      children: [
-        Row(
+    final dividerRow = Row(
           children: [
             const Expanded(child: Divider()),
             Padding(
@@ -61,23 +90,19 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
             ),
             const Expanded(child: Divider()),
           ],
-        ),
-        const SizedBox(height: 16),
+        );
+
+    return Column(
+      children: [
+        if (widget.divider == SocialDivider.above) ...[dividerRow, const SizedBox(height: 16)],
         // Matches Google's own brand button spec: white fill, #DADCE0
         // border, the full four-colour "G" mark, Roboto-weight label —
         // not a generic OutlinedButton with an emoji standing in for it.
         SizedBox(
           width: double.infinity,
-          height: 44,
+          height: 50,
           child: OutlinedButton(
-            onPressed: _busy
-                ? null
-                : () => _run(() async {
-                      final token = await SocialAuthService.signInWithGoogle();
-                      if (token != null) {
-                        await ref.read(authControllerProvider.notifier).socialGoogle(token);
-                      }
-                    }),
+            onPressed: _busy ? null : () => _signIn(),
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFF3C4043),
@@ -98,12 +123,13 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
                       const SizedBox(width: 10),
                       Text(
                         l10n.continueWithGoogle,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF3C4043)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF3C4043)),
                       ),
                     ],
                   ),
           ),
         ),
+        if (widget.divider == SocialDivider.below) ...[const SizedBox(height: 16), dividerRow],
       ],
     );
   }

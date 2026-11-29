@@ -46,7 +46,7 @@ class LanguageScreen extends ConsumerWidget {
 
   void _choose(BuildContext context, WidgetRef ref, String code) async {
     await ref.read(localeControllerProvider.notifier).choose(code);
-    if (context.mounted) context.go('/welcome');
+    if (context.mounted) context.go('/welcome?auto=1');
   }
 }
 

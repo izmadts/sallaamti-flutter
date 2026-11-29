@@ -57,7 +57,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         if (initialPushRoute.isLoading) return;
         context.go(initialPushRoute.valueOrNull ?? '/dashboard');
       } else if (auth.status == AuthStatus.unauthenticated) {
-        context.go('/welcome');
+        context.go('/welcome?auto=1');
       }
     });
 

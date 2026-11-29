@@ -146,7 +146,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => UpdateRequiredScreen(updateUrl: state.extra as String?),
       ),
       GoRoute(path: '/language', builder: (context, state) => const LanguageScreen()),
-      GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => WelcomeScreen(autoGoogle: state.uri.queryParameters['auto'] == '1'),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
       GoRoute(path: '/otp', builder: (context, state) => const OtpScreen()),

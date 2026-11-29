@@ -83,6 +83,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  const SocialSignInButtons(divider: SocialDivider.below),
+                  const SizedBox(height: 20),
                   if (_generalError != null) ...[
                     ErrorBanner(message: _generalError!),
                     const SizedBox(height: 16),
@@ -132,8 +134,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: () => context.go('/register'),
                     child: Text(l10n.dontHaveAccount),
                   ),
-                  const SizedBox(height: 8),
-                  const SocialSignInButtons(),
                 ],
               ),
             ),

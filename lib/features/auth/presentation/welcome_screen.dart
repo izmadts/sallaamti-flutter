@@ -4,9 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/language_switch_button.dart';
+import '../../../shared/widgets/social_sign_in_buttons.dart';
 
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, this.autoGoogle = false});
+
+  // True only on arrival straight from the splash or language screen —
+  // not after a logout, where popping Google's picker again uninvited
+  // would be pushy.
+  final bool autoGoogle;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +49,19 @@ class WelcomeScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 15, color: Colors.grey.shade400),
               ),
               const Spacer(),
+              SocialSignInButtons(divider: SocialDivider.none, autoStart: autoGoogle),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: Colors.white24)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(l10n.orUseEmailOrPhone, style: const TextStyle(color: Colors.white70)),
+                  ),
+                  const Expanded(child: Divider(color: Colors.white24)),
+                ],
+              ),
+              const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () => context.go('/register'),
                 child: Text(l10n.registerTitle),

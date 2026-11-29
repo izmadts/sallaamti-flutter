@@ -137,7 +137,7 @@ class _NikahPaymentScreenState extends ConsumerState<NikahPaymentScreen> {
       // "pay now" prompt when the user taps back.
       await ref.read(nikahControllerProvider.notifier).refresh();
       final amount = double.tryParse(ref.read(nikahControllerProvider).profile?.paymentAmount ?? '');
-      if (amount != null) await logVerificationFeePaid(amount);
+      if (amount != null) await logVerificationFeeSubmitted(amount);
       setState(() => _submitted = true);
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);
@@ -330,6 +330,16 @@ class _NikahPaymentScreenState extends ConsumerState<NikahPaymentScreen> {
               else if (profile?.paymentStatus == 'confirmed')
                 _statusBanner('✅ ${l10n.nikahPaymentConfirmedMessage}', Colors.green)
               else ...[
+                // Admin rejected the last proof: say why, and the form below
+                // is open again for a new payment.
+                if (profile?.paymentStatus == 'rejected') ...[
+                  _statusBanner(
+                    '❌ ${l10n.nikahPaymentRejectedMessage}'
+                    '${(profile?.paymentRejectionReason ?? '').isNotEmpty ? '\n\n${l10n.nikahPaymentRejectedReasonLabel}: ${profile!.paymentRejectionReason}' : ''}',
+                    Colors.red,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 DropdownButtonFormField<String>(
                   initialValue: _method,
                   decoration: InputDecoration(label: requiredLabel(l10n.paymentMethodLabel)),

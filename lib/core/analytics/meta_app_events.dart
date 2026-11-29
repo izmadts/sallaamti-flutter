@@ -1,4 +1,5 @@
 import 'package:facebook_app_events/facebook_app_events.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Install/activation tracking only, for Meta Ads attribution — not
 // Facebook Login (flutter_facebook_auth, dropped for recurring native-SDK/
@@ -39,17 +40,41 @@ Future<void> logNikahProfileCompleted({String? gender}) async {
   }
 }
 
-// Purchase — logged when the member submits their verification-fee payment
-// proof (NikahPaymentScreen's _submit()), not when admin later confirms it:
-// confirmation happens in the admin panel, days later in a separate
-// session, which the device has no way to observe or react to. The
-// website's Conversions API event (server-side, from the actual
-// payment-confirm action) is the more accurate signal for ad optimization;
-// this is the best approximation available from the app itself.
-Future<void> logVerificationFeePaid(double amount) async {
+// InitiatedCheckout — the member sent their verification-fee proof
+// (NikahPaymentScreen's _submit()). Not a Purchase: the money only counts
+// once the team confirms it (owner, 29 Nov 2026).
+Future<void> logVerificationFeeSubmitted(double amount) async {
   try {
-    await FacebookAppEvents().logPurchase(amount: amount, currency: 'PKR');
+    await FacebookAppEvents().logInitiatedCheckout(totalPrice: amount, currency: 'PKR');
   } catch (_) {
     // Never block the payment flow over an ad-attribution signal.
+  }
+}
+
+// Purchase — once the fee is confirmed (seen on the next profile load after
+// admin/customer service confirmed it). Same event id as the website's
+// Conversions API event (nikah_fee_<profile id>) so Meta counts it once.
+// Logged once per profile per device, and only for a confirmation in the
+// last 7 days so members who paid long ago don't all fire on update.
+Future<void> logVerificationFeeConfirmedOnce({required int profileId, required double amount, DateTime? confirmedAt}) async {
+  if (amount <= 0 || confirmedAt == null) return;
+  if (DateTime.now().difference(confirmedAt).inDays > 7) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'meta_purchase_logged_$profileId';
+    if (prefs.getBool(key) == true) return;
+    final eventId = 'nikah_fee_$profileId';
+    await FacebookAppEvents().logPurchase(
+      amount: amount,
+      currency: 'PKR',
+      parameters: {
+        'event_id': eventId,
+        'fb_order_id': eventId,
+        'fb_content_type': 'nikah_verification_fee',
+      },
+    );
+    await prefs.setBool(key, true);
+  } catch (_) {
+    // Never block the app over an ad-attribution signal.
   }
 }
