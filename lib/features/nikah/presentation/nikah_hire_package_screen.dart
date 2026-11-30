@@ -19,7 +19,11 @@ import '../domain/nikah_profile.dart';
 // just against the counseling package catalog instead. Admin still
 // confirms the payment before the package actually activates.
 class NikahHirePackageScreen extends ConsumerStatefulWidget {
-  const NikahHirePackageScreen({super.key});
+  // Owner (30 Nov 2026): package + payment come first, the counselor after.
+  // True when no counselor is hired yet: the button goes on to the picker,
+  // which sends the hire and this payment together.
+  final bool beforeCounselor;
+  const NikahHirePackageScreen({super.key, this.beforeCounselor = false});
 
   @override
   ConsumerState<NikahHirePackageScreen> createState() => _NikahHirePackageScreenState();
@@ -155,6 +159,16 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
       return;
     }
 
+    if (widget.beforeCounselor) {
+      context.push('/nikah/counselor/pick', extra: PendingPackageChoice(
+        packageId: _selected!.id,
+        packageName: _selected!.name,
+        paymentMethod: _method!,
+        screenshot: _screenshot!,
+      ));
+      return;
+    }
+
     setState(() {
       _submitting = true;
       _error = null;
@@ -216,6 +230,7 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
         appBar: AppBar(
           title: Text(l10n.nikahChoosePackageButton),
           actions: [
+            if (!widget.beforeCounselor)
             TextButton(
               // Same AppBarTheme.foregroundColor fix as nikah_payment_screen.dart's
               // own "Go Back" — without it this resolves to ColorScheme.primary,
@@ -242,6 +257,10 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
                           decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
                           child: Text(_error!, style: TextStyle(color: Colors.red.shade700)),
                         ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (widget.beforeCounselor) ...[
+                        Text(l10n.nikahPackageFirstStepsMessage, style: TextStyle(color: Colors.grey.shade700, height: 1.5)),
                         const SizedBox(height: 16),
                       ],
                       for (final package in _packages) _PackageOption(
@@ -331,7 +350,7 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
                         onPressed: (_submitting || _selected == null || _method == null) ? null : _submit,
                         child: _submitting
                             ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Text(l10n.nikahSubmitPaymentButton),
+                            : Text(widget.beforeCounselor ? l10n.nikahNextChooseCounselorButton : l10n.nikahSubmitPaymentButton),
                       ),
                     ],
                   ),

@@ -204,3 +204,13 @@ class NikahHireRepository {
 final nikahHireRepositoryProvider = Provider<NikahHireRepository>(
   (ref) => NikahHireRepository(ref.watch(apiClientProvider)),
 );
+
+// What the member chose on the package screen before picking a counselor
+// (package-first flow): sent together once the counselor is chosen.
+class PendingPackageChoice {
+  final int packageId;
+  final String packageName;
+  final String paymentMethod;
+  final File screenshot;
+  const PendingPackageChoice({required this.packageId, required this.packageName, required this.paymentMethod, required this.screenshot});
+}

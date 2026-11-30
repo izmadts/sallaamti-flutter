@@ -29,7 +29,10 @@ Map<String, String> _tierLabels(AppLocalizations l10n) => {
 // reassigns) a Lead behind the scenes; from that point on this member is
 // a normal client in that counselor's existing CRM.
 class NikahCounselorPickerScreen extends ConsumerStatefulWidget {
-  const NikahCounselorPickerScreen({super.key});
+  // Set when the member came from the package screen (package-first flow):
+  // choosing a counselor then also submits that package payment.
+  final PendingPackageChoice? pendingPackage;
+  const NikahCounselorPickerScreen({super.key, this.pendingPackage});
 
   @override
   ConsumerState<NikahCounselorPickerScreen> createState() => _NikahCounselorPickerScreenState();
@@ -82,6 +85,33 @@ class _NikahCounselorPickerScreenState extends ConsumerState<NikahCounselorPicke
     setState(() => _hiring = true);
     try {
       final repo = ref.read(nikahHireRepositoryProvider);
+      final pending = widget.pendingPackage;
+      if (pending != null) {
+        await repo.hire(counselor.id);
+        try {
+          await repo.submitPackage(packageId: pending.packageId, paymentMethod: pending.paymentMethod, screenshot: pending.screenshot);
+        } on ApiException catch (e) {
+          // Hired, but the payment didn't go through: the package screen
+          // (for the hired counselor) lets them send it again.
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+            context.go('/nikah/counselor/package');
+          }
+          return;
+        }
+        if (mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(AppLocalizations.of(ctx)!.nikahPackagePaymentSubmittedTitle),
+              content: Text(AppLocalizations.of(ctx)!.nikahPackageAndCounselorDoneMessage(counselor.name, pending.packageName)),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.nikahBackToNikah))],
+            ),
+          );
+          if (mounted) context.go('/nikah');
+        }
+        return;
+      }
       await repo.hire(counselor.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.nikahCounselorHiredMessage(counselor.name))));

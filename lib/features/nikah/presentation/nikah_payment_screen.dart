@@ -385,7 +385,7 @@ class _NikahPaymentScreenState extends ConsumerState<NikahPaymentScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: () async {
-                          await context.push('/nikah/counselor/pick');
+                          await context.push('/nikah/counselor/package?first=1');
                           _loadLead();
                         },
                         child: Text(l10n.nikahBrowseCounselorsButton),

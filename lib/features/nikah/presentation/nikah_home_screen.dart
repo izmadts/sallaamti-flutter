@@ -672,7 +672,7 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
           ),
           subtitle: Text(l10n.nikahBringInCounselorSubtitle),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/nikah/counselor/pick'),
+          onTap: () => context.push('/nikah/counselor/package?first=1'),
         ),
       );
     }
