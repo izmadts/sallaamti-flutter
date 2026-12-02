@@ -1,0 +1,114 @@
+// «سلامتی کا سفر» (owner, 2 Dec 2026). Mirrors GET /api/v1/journey.
+int _i(dynamic v) => v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0);
+int? _ni(dynamic v) => v == null ? null : _i(v);
+
+class JourneyLevel {
+  final int number;
+  final String nameUr;
+  final int min;
+  final int? nextNumber;
+  final String? nextNameUr;
+  final int? nextMin;
+  final int toNext;
+  const JourneyLevel({required this.number, required this.nameUr, required this.min, this.nextNumber, this.nextNameUr, this.nextMin, required this.toNext});
+
+  factory JourneyLevel.fromJson(Map<String, dynamic> j) => JourneyLevel(
+        number: _i(j['number']),
+        nameUr: j['name_ur']?.toString() ?? '',
+        min: _i(j['min']),
+        nextNumber: _ni(j['next_number']),
+        nextNameUr: j['next_name_ur']?.toString(),
+        nextMin: _ni(j['next_min']),
+        toNext: _i(j['to_next']),
+      );
+}
+
+class JourneyModule {
+  final String key;
+  final String labelUr;
+  final bool joined;
+  final bool verified;
+  final String? route;
+  const JourneyModule({required this.key, required this.labelUr, required this.joined, required this.verified, this.route});
+  factory JourneyModule.fromJson(Map<String, dynamic> j) => JourneyModule(
+        key: j['key'].toString(),
+        labelUr: j['label_ur']?.toString() ?? '',
+        joined: j['joined'] == true,
+        verified: j['verified'] == true,
+        route: j['route']?.toString(),
+      );
+}
+
+class JourneyBadge {
+  final String code;
+  final String titleUr;
+  final bool earned;
+  final int progress;
+  final int target;
+  final bool private;
+  const JourneyBadge({required this.code, required this.titleUr, required this.earned, required this.progress, required this.target, required this.private});
+  factory JourneyBadge.fromJson(Map<String, dynamic> j) => JourneyBadge(
+        code: j['code'].toString(),
+        titleUr: j['title_ur']?.toString() ?? '',
+        earned: j['earned'] == true,
+        progress: _i(j['progress']),
+        target: _i(j['target']),
+        private: j['private'] == true,
+      );
+}
+
+class JourneyStarPart {
+  final String labelUr;
+  final int count;
+  final int stars;
+  const JourneyStarPart({required this.labelUr, required this.count, required this.stars});
+  factory JourneyStarPart.fromJson(Map<String, dynamic> j) =>
+      JourneyStarPart(labelUr: j['label_ur']?.toString() ?? '', count: _i(j['count']), stars: _i(j['stars']));
+}
+
+class Journey {
+  final int stars;
+  final JourneyLevel level;
+  final int memberDays;
+  final int attendanceStreak;
+  final int badgesEarned;
+  final List<JourneyStarPart> breakdown;
+  final List<JourneyModule> modules;
+  final List<JourneyBadge> badges;
+  final String noteUr;
+
+  const Journey({
+    required this.stars,
+    required this.level,
+    required this.memberDays,
+    required this.attendanceStreak,
+    required this.badgesEarned,
+    required this.breakdown,
+    required this.modules,
+    required this.badges,
+    required this.noteUr,
+  });
+
+  double get progressToNext {
+    final next = level.nextMin;
+    if (next == null) return 1;
+    final span = next - level.min;
+    return span <= 0 ? 1 : ((stars - level.min) / span).clamp(0.0, 1.0);
+  }
+
+  factory Journey.fromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> l(String k) => ((j[k] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final att = Map<String, dynamic>.from((j['attendance'] ?? {}) as Map);
+    return Journey(
+      stars: _i(j['stars']),
+      level: JourneyLevel.fromJson(Map<String, dynamic>.from(j['level'] as Map)),
+      memberDays: _i(j['member_days']),
+      attendanceStreak: _i(att['streak']),
+      badgesEarned: _i(j['badges_earned']),
+      breakdown: l('stars_breakdown').map(JourneyStarPart.fromJson).toList(),
+      modules: l('modules').map(JourneyModule.fromJson).toList(),
+      badges: l('badges').map(JourneyBadge.fromJson).toList(),
+      noteUr: j['note_ur']?.toString() ?? '',
+    );
+  }
+}

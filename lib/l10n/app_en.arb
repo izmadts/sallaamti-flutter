@@ -1198,5 +1198,19 @@
   "challengeJoin": "I'm joining",
   "challengeHonesty": "Allah is watching; honesty is the real success.",
   "challengeInvite": "Invite friends",
-  "challengeCompleted": "MashaAllah! Target completed."
+  "challengeCompleted": "MashaAllah! Target completed.",
+  "journeyTitle": "My Sallaamti journey",
+  "journeyLevel": "Level",
+  "journeyStars": "stars",
+  "journeyToNext": "next level in",
+  "journeyMemberDays": "days a member",
+  "journeyStreak": "days in a row",
+  "journeyBadges": "badges",
+  "journeyModules": "My modules",
+  "journeyBadgesTitle": "My badges",
+  "journeyStarsFrom": "Where my stars came from",
+  "journeyPrivate": "only you see this",
+  "journeyCongrats": "Congratulations!",
+  "journeyContinue": "Continue",
+  "journeyRules": "Stars come from learning (lessons, courses, quizzes), service (volunteering, duas on the Wall) and opening the app every day. Worship challenges earn a badge only, no stars."
 }

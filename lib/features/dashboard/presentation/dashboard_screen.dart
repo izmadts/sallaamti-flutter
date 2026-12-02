@@ -6,6 +6,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/modules.dart';
+import '../../journey/presentation/journey_screen.dart';
 import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/language_switch_button.dart';
 import '../../../shared/widgets/notification_bell.dart';
@@ -126,6 +127,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
+                        const SliverToBoxAdapter(child: JourneyMiniCard()),
+                        const SliverToBoxAdapter(child: SizedBox(height: 12)),
                         const SliverToBoxAdapter(child: _ChallengesBanner()),
                         const SliverToBoxAdapter(child: SizedBox(height: 12)),
                         const SliverToBoxAdapter(child: _WallBanner()),

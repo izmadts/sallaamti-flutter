@@ -48,6 +48,15 @@ class AccountSheet extends ConsumerWidget {
             const SizedBox(height: 16),
             const Divider(height: 1),
             _MenuTile(
+              icon: Icons.star_rounded,
+              label: l10n.journeyTitle,
+              color: const Color(0xFF8A6D1C),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/journey');
+              },
+            ),
+            _MenuTile(
               icon: Icons.person_outline,
               label: l10n.editProfileLabel,
               onTap: () {

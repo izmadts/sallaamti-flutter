@@ -1128,5 +1128,19 @@
   "challengeJoin": "میں شامل ہوں",
   "challengeHonesty": "اللہ دیکھ رہا ہے، سچائی ہی اصل کامیابی ہے۔",
   "challengeInvite": "دوستوں کو بلائیں",
-  "challengeCompleted": "ماشاءاللہ! ہدف مکمل۔"
+  "challengeCompleted": "ماشاءاللہ! ہدف مکمل۔",
+  "journeyTitle": "سلامتی کا سفر",
+  "journeyLevel": "لیول",
+  "journeyStars": "ستارے",
+  "journeyToNext": "تک",
+  "journeyMemberDays": "دن سے رکن",
+  "journeyStreak": "دن لگاتار حاضری",
+  "journeyBadges": "بیج",
+  "journeyModules": "میرے ماڈیولز",
+  "journeyBadgesTitle": "میرے بیج",
+  "journeyStarsFrom": "ستارے کہاں سے آئے",
+  "journeyPrivate": "صرف آپ دیکھتے ہیں",
+  "journeyCongrats": "مبارک ہو!",
+  "journeyContinue": "آگے بڑھیں",
+  "journeyRules": "ستارے سیکھنے (اسباق، کورس، کوئز)، خدمت (رضاکار، وال پر دعا) اور روز ایپ کھولنے سے ملتے ہیں۔ عبادت والے چیلنج کا صرف بیج ملتا ہے، ستارے نہیں۔"
 }

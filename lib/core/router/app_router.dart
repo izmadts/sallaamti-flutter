@@ -57,6 +57,7 @@ import '../../features/library/presentation/library_reader_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/challenges/presentation/challenges_screen.dart';
 import '../../features/challenges/presentation/challenge_detail_screen.dart';
+import '../../features/journey/presentation/journey_screen.dart';
 import '../../features/qa/presentation/qa_screen.dart';
 import '../../features/support/presentation/support_chat_screen.dart';
 import '../../features/quran_live/presentation/quran_hub_screen.dart';
@@ -225,6 +226,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TestimonialComposeScreen(existing: state.extra as MemberTestimonial?),
       ),
       GoRoute(path: '/qa', builder: (context, state) => const QaScreen()),
+      // «سلامتی کا سفر» (owner, 2 Dec 2026)
+      GoRoute(path: '/journey', builder: (context, state) => const JourneyScreen()),
       // Trends & Challenges (owner, 2 Dec 2026)
       GoRoute(path: '/challenges', builder: (context, state) => const ChallengesScreen()),
       GoRoute(
