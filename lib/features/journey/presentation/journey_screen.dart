@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/journey_repository.dart';
 import '../domain/journey.dart';
+import 'level_avatar.dart';
 
 const _emerald = Color(0xFF022C22);
 const _emerald2 = Color(0xFF065F46);
@@ -35,6 +36,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     _celebrationChecked = true;
     final seen = await SecureStore.readSeenLevel();
     await SecureStore.saveSeenLevel(j.level.number);
+    // The "new" glow on the member's picture (LevelAvatar) stops now.
+    ref.invalidate(journeySeenLevelProvider);
     // First open just records the level; celebrate only real level-ups.
     if (seen == null || j.level.number <= seen || !mounted) return;
     await showDialog<void>(context: context, builder: (_) => LevelUpDialog(level: j.level));

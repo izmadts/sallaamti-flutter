@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/authed_avatar.dart';
 import '../../auth/state/auth_controller.dart';
+import '../../journey/data/journey_repository.dart';
+import '../../journey/presentation/level_avatar.dart';
 import '../../donation/presentation/donation_history_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
@@ -26,7 +28,7 @@ class AccountSheet extends ConsumerWidget {
           children: [
             Row(
               children: [
-                AuthedAvatar(
+                LevelAvatar(
                   url: user?.avatarUrl,
                   radius: 28,
                   backgroundColor: Colors.teal.withValues(alpha: 0.1),
@@ -40,6 +42,21 @@ class AccountSheet extends ConsumerWidget {
                       Text(user?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       if ((user?.email ?? '').isNotEmpty)
                         Text(user!.email!, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                      // Level line under the name; opens the journey.
+                      if (ref.watch(journeyProvider).valueOrNull case final j?)
+                        InkWell(
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            context.push('/journey');
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              '${l10n.journeyLevel} ${j.level.number} · ${j.level.nameUr} · ⭐ ${j.stars} ${l10n.journeyStars}',
+                              style: const TextStyle(color: Color(0xFF8A6D1C), fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

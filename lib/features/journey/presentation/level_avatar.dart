@@ -1,0 +1,191 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/storage/secure_store.dart';
+import '../../../shared/widgets/authed_avatar.dart';
+import '../data/journey_repository.dart';
+
+// Last level the member has seen on the journey screen. Invalidated there
+// after it saves the level, so the "new" glow on the picture stops.
+final journeySeenLevelProvider = FutureProvider.autoDispose<int?>((ref) => SecureStore.readSeenLevel());
+
+// The look of each level's frame (owner, 2 Dec 2026: "level by level DP par
+// pendant, 0 se top level tak animated"). Colours climb from emerald to
+// silver to gold to a rose-gold crown; higher levels get a thicker ring,
+// a glow and a spark.
+class _Tier {
+  final List<Color> ring;
+  final Color badge;
+  final Color badgeText;
+  final double width;
+  final bool glow;
+  final bool sparkle;
+  final IconData? icon;
+  const _Tier(this.ring, this.badge, this.badgeText, this.width, {this.glow = false, this.sparkle = false, this.icon});
+}
+
+_Tier _tierFor(int level) {
+  if (level >= 9) {
+    return const _Tier([Color(0xFFF7D774), Color(0xFFE8A0A0), Color(0xFFD4A017), Color(0xFFFFF1C1)], Color(0xFFD4A017), Color(0xFF3B2A00), 4,
+        glow: true, sparkle: true, icon: Icons.workspace_premium);
+  }
+  if (level >= 7) {
+    return const _Tier([Color(0xFFD4A017), Color(0xFFFFF1C1), Color(0xFFB8860B)], Color(0xFFD4A017), Color(0xFF3B2A00), 3.5, glow: true, sparkle: true);
+  }
+  if (level >= 5) {
+    return const _Tier([Color(0xFFD4A017), Color(0xFFF0D28C), Color(0xFFB8860B)], Color(0xFFD4A017), Color(0xFF3B2A00), 3, glow: true);
+  }
+  if (level >= 3) {
+    return const _Tier([Color(0xFFCBD5E1), Color(0xFFFFFFFF), Color(0xFF94A3B8)], Color(0xFF64748B), Colors.white, 2.5);
+  }
+  return const _Tier([Color(0xFF34D399), Color(0xFF065F46), Color(0xFF10B981)], Color(0xFF065F46), Color(0xFFF0D28C), 2.5);
+}
+
+/// The member's own picture with their journey level around it: a slowly
+/// turning ring in the level's colours and a small medal with the level
+/// number. While there is a level the member hasn't opened yet, it pulses
+/// and shows a dot, so they notice something new on their picture.
+/// Falls back to the plain picture until the journey has loaded.
+class LevelAvatar extends ConsumerStatefulWidget {
+  final String? url;
+  final double radius;
+  final Color? backgroundColor;
+  final Widget? fallback;
+  const LevelAvatar({super.key, this.url, required this.radius, this.backgroundColor, this.fallback});
+
+  @override
+  ConsumerState<LevelAvatar> createState() => _LevelAvatarState();
+}
+
+class _LevelAvatarState extends ConsumerState<LevelAvatar> with TickerProviderStateMixin {
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = AuthedAvatar(url: widget.url, radius: widget.radius, backgroundColor: widget.backgroundColor, fallback: widget.fallback);
+    final journey = ref.watch(journeyProvider).valueOrNull;
+    if (journey == null) return avatar;
+
+    final level = journey.level.number;
+    final seen = ref.watch(journeySeenLevelProvider).valueOrNull;
+    final isNew = seen == null || level > seen;
+    // Start/stop the "new" pulse after this frame (not while building).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (isNew && !_pulse.isAnimating) {
+        _pulse.repeat(reverse: true);
+      } else if (!isNew && _pulse.isAnimating) {
+        _pulse.stop();
+        _pulse.value = 0;
+      }
+    });
+
+    final tier = _tierFor(level);
+    final r = widget.radius;
+    final ringGap = tier.width + 1.5;
+    final size = (r + ringGap) * 2;
+    final badgeSize = math.max(14.0, r * 0.78);
+
+    return SizedBox(
+      width: size + badgeSize * 0.25,
+      height: size + badgeSize * 0.25,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: Listenable.merge([_spin, _pulse]),
+            builder: (context, child) {
+              final glow = (tier.glow ? 0.35 : 0.0) + (isNew ? 0.45 * _pulse.value : 0.0);
+              return Transform.scale(
+                scale: isNew ? 1 + 0.06 * _pulse.value : 1,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: glow > 0 ? [BoxShadow(color: tier.ring.first.withValues(alpha: glow), blurRadius: 6 + 8 * glow, spreadRadius: 1)] : null,
+                  ),
+                  child: CustomPaint(
+                    painter: _RingPainter(colors: tier.ring, width: tier.width, turn: _spin.value, sparkle: tier.sparkle),
+                    child: Center(child: child),
+                  ),
+                ),
+              );
+            },
+            child: avatar,
+          ),
+          // The medal: level number (a crown icon at the top levels).
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: badgeSize,
+              height: badgeSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [tier.badge, Color.lerp(tier.badge, Colors.white, 0.35)!], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                border: Border.all(color: Colors.white, width: 1.2),
+              ),
+              alignment: Alignment.center,
+              child: tier.icon != null && badgeSize >= 18
+                  ? Icon(tier.icon, size: badgeSize * 0.7, color: tier.badgeText)
+                  : Text('$level', style: TextStyle(fontSize: badgeSize * 0.58, fontWeight: FontWeight.w900, color: tier.badgeText, height: 1)),
+            ),
+          ),
+          if (isNew)
+            Positioned(
+              top: 0,
+              right: badgeSize * 0.1,
+              child: Container(
+                width: math.max(8.0, r * 0.32),
+                height: math.max(8.0, r * 0.32),
+                decoration: BoxDecoration(color: const Color(0xFFEF4444), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.2)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final List<Color> colors;
+  final double width;
+  final double turn;
+  final bool sparkle;
+  _RingPainter({required this.colors, required this.width, required this.turn, required this.sparkle});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.width / 2 - width / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final angle = turn * 2 * math.pi;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..shader = SweepGradient(colors: [...colors, colors.first], transform: GradientRotation(angle)).createShader(rect);
+    canvas.drawCircle(center, radius, paint);
+
+    if (sparkle) {
+      // A small spark travelling round the ring.
+      final p = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+      canvas.drawCircle(p, width * 0.9, Paint()..color = Colors.white.withValues(alpha: 0.9));
+      canvas.drawCircle(p, width * 1.8, Paint()..color = Colors.white.withValues(alpha: 0.25));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.turn != turn || old.colors != colors;
+}
