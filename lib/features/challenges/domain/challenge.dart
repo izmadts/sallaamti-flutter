@@ -1,0 +1,109 @@
+// Trends & Challenges (owner, 2 Dec 2026). Mirrors the backend's
+// Api\V1\ChallengeController payload. `me` is the signed-in member's own
+// progress (private); `counters` are community totals only.
+int _i(dynamic v) => v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0);
+
+class ChallengeWindow {
+  final String type;
+  final String? start;
+  final String? end;
+  final String? labelUr;
+  final bool openNow;
+
+  const ChallengeWindow({required this.type, this.start, this.end, this.labelUr, required this.openNow});
+
+  factory ChallengeWindow.fromJson(Map<String, dynamic> j) => ChallengeWindow(
+        type: j['type']?.toString() ?? 'any',
+        start: j['start']?.toString(),
+        end: j['end']?.toString(),
+        labelUr: j['label_ur']?.toString(),
+        openNow: j['open_now'] == true,
+      );
+}
+
+class ChallengeMe {
+  final bool joined;
+  final int daysDone;
+  final int currentStreak;
+  final int bestStreak;
+  final bool checkedInToday;
+  final bool completed;
+
+  const ChallengeMe({
+    required this.joined,
+    required this.daysDone,
+    required this.currentStreak,
+    required this.bestStreak,
+    required this.checkedInToday,
+    required this.completed,
+  });
+
+  factory ChallengeMe.fromJson(Map<String, dynamic> j) => ChallengeMe(
+        joined: j['joined'] == true,
+        daysDone: _i(j['days_done']),
+        currentStreak: _i(j['current_streak']),
+        bestStreak: _i(j['best_streak']),
+        checkedInToday: j['checked_in_today'] == true,
+        completed: j['completed'] == true,
+      );
+}
+
+class Challenge {
+  final int id;
+  final String slug;
+  final String title;
+  final String? coverUrl;
+  final int targetDays;
+  final bool isWorship;
+  final String checkinLabel;
+  final ChallengeWindow window;
+  final int joinedCount;
+  final int todayCount;
+  final String shareUrl;
+  final ChallengeMe me;
+  final String? description;
+  final String? whyText;
+  final String? whyRef;
+  final String? shareText;
+
+  const Challenge({
+    required this.id,
+    required this.slug,
+    required this.title,
+    this.coverUrl,
+    required this.targetDays,
+    required this.isWorship,
+    required this.checkinLabel,
+    required this.window,
+    required this.joinedCount,
+    required this.todayCount,
+    required this.shareUrl,
+    required this.me,
+    this.description,
+    this.whyText,
+    this.whyRef,
+    this.shareText,
+  });
+
+  factory Challenge.fromJson(Map<String, dynamic> j) {
+    final counters = Map<String, dynamic>.from((j['counters'] ?? {}) as Map);
+    return Challenge(
+      id: _i(j['id']),
+      slug: j['slug'].toString(),
+      title: j['title']?.toString() ?? '',
+      coverUrl: j['cover_url']?.toString(),
+      targetDays: _i(j['target_days']),
+      isWorship: j['is_worship'] == true,
+      checkinLabel: j['checkin_label']?.toString() ?? '',
+      window: ChallengeWindow.fromJson(Map<String, dynamic>.from((j['window'] ?? {}) as Map)),
+      joinedCount: _i(counters['joined']),
+      todayCount: _i(counters['today']),
+      shareUrl: j['share_url']?.toString() ?? '',
+      me: ChallengeMe.fromJson(Map<String, dynamic>.from((j['me'] ?? {}) as Map)),
+      description: j['description']?.toString(),
+      whyText: j['why_text']?.toString(),
+      whyRef: j['why_ref']?.toString(),
+      shareText: j['share_text']?.toString(),
+    );
+  }
+}

@@ -1182,5 +1182,21 @@
   "emailVerificationDialogTitle": "Verify Your Email",
   "emailVerificationDialogMessage": "Enter the 6-digit code we sent to your email to continue.",
   "emailVerificationCodeSent": "Verification code sent — check your inbox.",
-  "emailVerifiedSuccess": "Email verified! You can continue now."
+  "emailVerifiedSuccess": "Email verified! You can continue now.",
+  "challengesTitle": "Trends & Challenges",
+  "challengesBannerSubtitle": "Rijal al-Fajr: join and tick every Fajr",
+  "challengesIntro": "Good habits, together. Join, tick once a day and invite friends. Only you see your own count; everyone sees the community total.",
+  "challengesEmpty": "New challenges are coming soon.",
+  "challengeJoinedCount": "Joined",
+  "challengeTodayCount": "Today",
+  "challengeTargetDays": "Target days",
+  "challengeDays": "days",
+  "challengeStreak": "Streak",
+  "challengeTodayDone": "Today's tick is done. See you tomorrow",
+  "challengeWindow": "Tick time",
+  "challengeNiyyah": "Intention: only for the pleasure of Allah.",
+  "challengeJoin": "I'm joining",
+  "challengeHonesty": "Allah is watching; honesty is the real success.",
+  "challengeInvite": "Invite friends",
+  "challengeCompleted": "MashaAllah! Target completed."
 }

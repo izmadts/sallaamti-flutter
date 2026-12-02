@@ -126,6 +126,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
+                        const SliverToBoxAdapter(child: _ChallengesBanner()),
+                        const SliverToBoxAdapter(child: SizedBox(height: 12)),
                         const SliverToBoxAdapter(child: _WallBanner()),
                         const SliverToBoxAdapter(child: SizedBox(height: 16)),
                         SliverGrid(
@@ -209,6 +211,55 @@ class _BindIdentifierBanner extends StatelessWidget {
               constraints: const BoxConstraints(),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// Trends & Challenges entry (owner, 2 Dec 2026): emerald + gold, above the
+// Wall, so the trending challenge (Rijal al-Fajr) is the first thing seen.
+class _ChallengesBanner extends StatelessWidget {
+  const _ChallengesBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      borderRadius: BorderRadius.circular(20),
+      elevation: 2,
+      shadowColor: Colors.black26,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => context.push('/challenges'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFD4A017), width: 1.5),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF065F46), Color(0xFF022C22)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Row(
+            children: [
+              const Text('🏅', style: TextStyle(fontSize: 30)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.challengesTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFFF0D28C))),
+                    const SizedBox(height: 2),
+                    Text(l10n.challengesBannerSubtitle, style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFF0D28C), size: 16),
+            ],
+          ),
         ),
       ),
     );

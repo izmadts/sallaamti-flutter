@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/api/api_exception.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/state_views.dart';
+import '../data/challenges_repository.dart';
+import '../domain/challenge.dart';
+import 'challenges_screen.dart';
+
+final challengeDetailProvider = FutureProvider.autoDispose.family<Challenge, String>((ref, slug) => ref.watch(challengesRepositoryProvider).show(slug));
+
+class ChallengeDetailScreen extends ConsumerStatefulWidget {
+  final String slug;
+  const ChallengeDetailScreen({super.key, required this.slug});
+
+  @override
+  ConsumerState<ChallengeDetailScreen> createState() => _ChallengeDetailScreenState();
+}
+
+class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
+  bool _busy = false;
+
+  Future<void> _run(Future<({Challenge item, String message})> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      final r = await action();
+      if (mounted && r.message.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message)));
+      }
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.errorGeneric)));
+    } finally {
+      ref.invalidate(challengeDetailProvider(widget.slug));
+      ref.invalidate(challengesListProvider);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final async = ref.watch(challengeDetailProvider(widget.slug));
+    final repo = ref.read(challengesRepositoryProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.challengesTitle)),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => RetryErrorView(
+          message: e is ApiException ? e.message : l10n.errorGeneric,
+          onRetry: () => ref.invalidate(challengeDetailProvider(widget.slug)),
+        ),
+        data: (c) => RefreshIndicator(
+          onRefresh: () => ref.refresh(challengeDetailProvider(widget.slug).future),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              if (c.coverUrl != null)
+                AspectRatio(aspectRatio: 16 / 9, child: Image.network(c.coverUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
+              Container(
+                color: kChallengeEmerald,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _Stat(value: '${c.joinedCount}', label: l10n.challengeJoinedCount),
+                    _Stat(value: '${c.todayCount}', label: l10n.challengeTodayCount),
+                    _Stat(value: '${c.targetDays}', label: l10n.challengeTargetDays),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(c.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF065F46), height: 1.6)),
+                    if (c.description != null) ...[
+                      const SizedBox(height: 8),
+                      Text(c.description!, style: TextStyle(color: Colors.grey.shade800, height: 1.8)),
+                    ],
+                    if (c.whyText != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(color: const Color(0xFFFFF8E6), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF0D48A))),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('«${c.whyText}»', style: const TextStyle(fontSize: 17, height: 1.8)),
+                            if (c.whyRef != null) Text(c.whyRef!, style: const TextStyle(fontSize: 12, color: Color(0xFF8A6D1C))),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (c.window.labelUr != null) ...[
+                      const SizedBox(height: 12),
+                      Text('⏰ ${l10n.challengeWindow}: ${c.window.labelUr}', style: const TextStyle(color: Color(0xFF065F46))),
+                    ],
+                    const SizedBox(height: 18),
+                    if (!c.me.joined) ...[
+                      Text(l10n.challengeNiyyah, style: TextStyle(color: Colors.grey.shade600)),
+                      const SizedBox(height: 8),
+                      _BigButton(
+                        label: l10n.challengeJoin,
+                        color: const Color(0xFF065F46),
+                        textColor: Colors.white,
+                        busy: _busy,
+                        onTap: () => _run(() => repo.join(c.slug)),
+                      ),
+                    ] else ...[
+                      _Progress(c: c),
+                      const SizedBox(height: 12),
+                      if (c.me.checkedInToday)
+                        _Note(text: '✓ ${l10n.challengeTodayDone}')
+                      else if (c.window.openNow) ...[
+                        _BigButton(label: c.checkinLabel, color: kChallengeGold, textColor: const Color(0xFF1F2A1F), busy: _busy, onTap: () => _run(() => repo.checkin(c.slug))),
+                        const SizedBox(height: 6),
+                        Text(l10n.challengeHonesty, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                      ] else
+                        _Note(text: '${l10n.challengeWindow}: ${c.window.labelUr ?? ''}'),
+                    ],
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => SharePlus.instance.share(ShareParams(text: c.shareText ?? c.shareUrl)),
+                      icon: const Icon(Icons.share),
+                      label: Text(l10n.challengeInvite),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String value;
+  final String label;
+  const _Stat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(value, style: const TextStyle(color: kChallengeGold, fontSize: 24, fontWeight: FontWeight.w800)),
+        Text(label, style: const TextStyle(color: kChallengeCream, fontSize: 12)),
+      ]);
+}
+
+class _Progress extends StatelessWidget {
+  final Challenge c;
+  const _Progress({required this.c});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFA7F3D0))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${c.me.daysDone} / ${c.targetDays} ${l10n.challengeDays} · ${l10n.challengeStreak}: ${c.me.currentStreak}',
+            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF065F46)),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            children: List.generate(
+              c.targetDays,
+              (i) => Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: i < c.me.daysDone ? kChallengeGold : Colors.grey.shade300),
+              ),
+            ),
+          ),
+          if (c.me.completed) ...[
+            const SizedBox(height: 8),
+            Text(l10n.challengeCompleted, style: const TextStyle(color: Color(0xFF8A6D1C), fontWeight: FontWeight.w700)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BigButton extends StatelessWidget {
+  final String label;
+  final Color color;
+  final Color textColor;
+  final bool busy;
+  final VoidCallback onTap;
+  const _BigButton({required this.label, required this.color, required this.textColor, required this.busy, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 54,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: textColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          onPressed: busy ? null : onTap,
+          child: busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ),
+      );
+}
+
+class _Note extends StatelessWidget {
+  final String text;
+  const _Note({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(14)),
+        child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF065F46))),
+      );
+}

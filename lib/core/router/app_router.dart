@@ -55,6 +55,8 @@ import '../../features/library/domain/library_item.dart';
 import '../../features/library/presentation/library_detail_screen.dart';
 import '../../features/library/presentation/library_reader_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
+import '../../features/challenges/presentation/challenges_screen.dart';
+import '../../features/challenges/presentation/challenge_detail_screen.dart';
 import '../../features/qa/presentation/qa_screen.dart';
 import '../../features/support/presentation/support_chat_screen.dart';
 import '../../features/quran_live/presentation/quran_hub_screen.dart';
@@ -223,6 +225,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TestimonialComposeScreen(existing: state.extra as MemberTestimonial?),
       ),
       GoRoute(path: '/qa', builder: (context, state) => const QaScreen()),
+      // Trends & Challenges (owner, 2 Dec 2026)
+      GoRoute(path: '/challenges', builder: (context, state) => const ChallengesScreen()),
+      GoRoute(
+        path: '/challenges/:slug',
+        builder: (context, state) => ChallengeDetailScreen(slug: state.pathParameters['slug']!),
+      ),
       GoRoute(path: '/library', builder: (context, state) => const LibraryScreen()),
       GoRoute(
         path: '/library/:slug',

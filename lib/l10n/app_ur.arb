@@ -1112,5 +1112,21 @@
   "emailVerificationDialogTitle": "اپنی ای میل تصدیق کریں",
   "emailVerificationDialogMessage": "جاری رکھنے کے لیے اپنی ای میل پر بھیجا گیا 6 ہندسوں کا کوڈ درج کریں۔",
   "emailVerificationCodeSent": "تصدیقی کوڈ بھیج دیا گیا — اپنا ای میل چیک کریں۔",
-  "emailVerifiedSuccess": "ای میل تصدیق ہو گئی! اب آپ جاری رکھ سکتے ہیں۔"
+  "emailVerifiedSuccess": "ای میل تصدیق ہو گئی! اب آپ جاری رکھ سکتے ہیں۔",
+  "challengesTitle": "ٹرینڈ اور چیلنج",
+  "challengesBannerSubtitle": "رجال الفجر: شامل ہوں اور ہر فجر کا ٹک لگائیں",
+  "challengesIntro": "اچھی عادتیں، مل کر۔ شامل ہوں، روز ایک بار ٹک لگائیں اور دوستوں کو بلائیں۔ آپ کی گنتی صرف آپ دیکھتے ہیں، سب کو صرف مل کر کی تعداد۔",
+  "challengesEmpty": "جلد نئے چیلنج آ رہے ہیں۔",
+  "challengeJoinedCount": "شامل",
+  "challengeTodayCount": "آج",
+  "challengeTargetDays": "دن کا ہدف",
+  "challengeDays": "دن",
+  "challengeStreak": "لگاتار",
+  "challengeTodayDone": "آج کا ٹک لگ چکا ہے، کل پھر ملیں گے",
+  "challengeWindow": "ٹک کا وقت",
+  "challengeNiyyah": "نیت: یہ عمل صرف اللہ کی رضا کے لیے۔",
+  "challengeJoin": "میں شامل ہوں",
+  "challengeHonesty": "اللہ دیکھ رہا ہے، سچائی ہی اصل کامیابی ہے۔",
+  "challengeInvite": "دوستوں کو بلائیں",
+  "challengeCompleted": "ماشاءاللہ! ہدف مکمل۔"
 }
