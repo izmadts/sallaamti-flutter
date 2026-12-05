@@ -65,6 +65,11 @@ class Challenge {
   final String? whyText;
   final String? whyRef;
   final String? shareText;
+  // Owner (5 Dec 2026): rules in both languages, WhatsApp group, follow icons.
+  final List<String> rulesUr;
+  final List<String> rulesEn;
+  final String? whatsappGroupUrl;
+  final Map<String, String> social;
 
   const Challenge({
     required this.id,
@@ -83,6 +88,10 @@ class Challenge {
     this.whyText,
     this.whyRef,
     this.shareText,
+    this.rulesUr = const [],
+    this.rulesEn = const [],
+    this.whatsappGroupUrl,
+    this.social = const {},
   });
 
   factory Challenge.fromJson(Map<String, dynamic> j) {
@@ -104,6 +113,14 @@ class Challenge {
       whyText: j['why_text']?.toString(),
       whyRef: j['why_ref']?.toString(),
       shareText: j['share_text']?.toString(),
+      rulesUr: _strings(j['rules_ur']),
+      rulesEn: _strings(j['rules_en']),
+      whatsappGroupUrl: (j['whatsapp_group_url']?.toString() ?? '').isEmpty ? null : j['whatsapp_group_url'].toString(),
+      social: j['social'] is Map
+          ? Map<String, dynamic>.from(j['social'] as Map).map((k, v) => MapEntry(k, v.toString()))
+          : const {},
     );
   }
 }
+
+List<String> _strings(dynamic v) => v is List ? v.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList() : const [];

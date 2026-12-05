@@ -5,6 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 // treatment as a hardcoded support email would get elsewhere in the app.
 const officialWhatsappChannelUrl = 'https://whatsapp.com/channel/0029Vakde1SFcowDP3r6C20f';
 
+// Official Sallaamti WhatsApp group (owner, 5 Dec 2026): details and queries.
+const officialWhatsappGroupUrl = 'https://chat.whatsapp.com/DV0lQQZAiluBqqEMZl1sLf';
+
 // Used by the bottom nav's More sheet "Follow Us" row — moved here from a
 // per-screen AppBar action (see git history) since a "join our channel"
 // prompt belongs with the rest of the social links, not repeated on every

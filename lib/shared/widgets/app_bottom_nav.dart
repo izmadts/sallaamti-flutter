@@ -26,6 +26,18 @@ class AppBottomNav extends ConsumerWidget {
 
   static const _fallbackRecentModule = 'nikah';
 
+  // The nav bar sits outside the router's Navigator, so the sheet's barrier
+  // never covers it: tapping More again used to stack a second sheet on top
+  // of the first (5 Dec 2026). More now toggles, and the other tabs close an
+  // open sheet before they navigate.
+  static bool _moreOpen = false;
+
+  static void _closeMoreSheet() {
+    if (!_moreOpen) return;
+    final navigatorContext = rootNavigatorKey.currentContext;
+    if (navigatorContext != null) Navigator.of(navigatorContext).pop();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Visibility lives here (reactive, via ref.watch) rather than being
@@ -76,6 +88,10 @@ class AppBottomNav extends ConsumerWidget {
     return NavigationBar(
       selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
       onDestinationSelected: (index) {
+        if (_moreOpen) {
+          _closeMoreSheet();
+          if (index == 3) return;
+        }
         switch (index) {
           case 0:
             router.go('/dashboard');
@@ -121,6 +137,7 @@ class AppBottomNav extends ConsumerWidget {
     final navigatorContext = rootNavigatorKey.currentContext;
     if (navigatorContext == null) return;
 
+    _moreOpen = true;
     showModalBottomSheet(
       context: navigatorContext,
       isScrollControlled: true,
@@ -128,7 +145,7 @@ class AppBottomNav extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => const _MoreSheet(),
-    );
+    ).whenComplete(() => _moreOpen = false);
   }
 }
 
@@ -198,17 +215,29 @@ class _MoreSheet extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
+                Row(
+                  children: [
+                    const SizedBox(width: 40),
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 4),
                 if (modules.isNotEmpty) ...[
                   Text(
                     l10n.moreModulesLabel,
@@ -302,6 +331,14 @@ class _MoreSheet extends ConsumerWidget {
                       ref,
                       l10n.whatsappReportProblemMessage,
                     );
+                  },
+                ),
+                _MoreTile(
+                  leadingWidget: const WhatsappBadge(),
+                  label: l10n.joinWhatsappGroupLabel,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _openSocialLink(context, officialWhatsappGroupUrl);
                   },
                 ),
                 const Divider(height: 24),

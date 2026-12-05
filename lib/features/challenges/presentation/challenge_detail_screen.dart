@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/whatsapp_channel_action.dart';
 import '../data/challenges_repository.dart';
 import '../domain/challenge.dart';
 import 'challenges_screen.dart';
@@ -124,11 +126,31 @@ class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
                         _Note(text: '${l10n.challengeWindow}: ${c.window.labelUr ?? ''}'),
                     ],
                     const SizedBox(height: 14),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(minimumSize: const Size(0, 48), backgroundColor: const Color(0xFF128C7E), foregroundColor: Colors.white),
+                      icon: const Icon(Icons.groups_rounded),
+                      label: Text(l10n.challengeJoinWhatsappGroup),
+                      onPressed: () => _openLink(context, c.whatsappGroupUrl ?? officialWhatsappGroupUrl),
+                    ),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => SharePlus.instance.share(ShareParams(text: c.shareText ?? c.shareUrl)),
                       icon: const Icon(Icons.share),
                       label: Text(l10n.challengeInvite),
                     ),
+                    // Rules in both languages, the app's own language first.
+                    ...(Localizations.localeOf(context).languageCode == 'ur'
+                            ? [
+                                _RulesCard(title: 'چیلنج کے اصول', rules: c.rulesUr, rtl: true),
+                                _RulesCard(title: 'Challenge rules', rules: c.rulesEn, rtl: false),
+                              ]
+                            : [
+                                _RulesCard(title: 'Challenge rules', rules: c.rulesEn, rtl: false),
+                                _RulesCard(title: 'چیلنج کے اصول', rules: c.rulesUr, rtl: true),
+                              ])
+                        .where((card) => card.rules.isNotEmpty),
+                    const SizedBox(height: 16),
+                    _CommunityCard(groupUrl: c.whatsappGroupUrl, social: c.social),
                   ],
                 ),
               ),
@@ -223,4 +245,103 @@ class _Note extends StatelessWidget {
         decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(14)),
         child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF065F46))),
       );
+}
+
+Future<void> _openLink(BuildContext context, String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.learningOpenLinkError)));
+    }
+  }
+}
+
+class _RulesCard extends StatelessWidget {
+  final String title;
+  final List<String> rules;
+  final bool rtl;
+  const _RulesCard({required this.title, required this.rules, required this.rtl});
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        child: Container(
+          margin: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade300)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF065F46))),
+              const SizedBox(height: 8),
+              for (var i = 0; i < rules.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF065F46)))),
+                      Expanded(child: Text(rules[i], style: TextStyle(height: rtl ? 1.9 : 1.5, color: Colors.grey.shade800))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _CommunityCard extends StatelessWidget {
+  final String? groupUrl;
+  final Map<String, String> social;
+  const _CommunityCard({required this.groupUrl, required this.social});
+
+  static const _icons = <String, (IconData, Color, String)>{
+    'whatsapp_channel': (Icons.chat, Color(0xFF25D366), 'WhatsApp Channel'),
+    'facebook': (Icons.facebook, Color(0xFF1877F2), 'Facebook'),
+    'instagram': (Icons.camera_alt, Color(0xFFE1306C), 'Instagram'),
+    'youtube': (Icons.smart_display, Color(0xFFFF0000), 'YouTube'),
+    'tiktok': (Icons.music_note, Colors.black, 'TikTok'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final links = social.entries.where((e) => _icons.containsKey(e.key) && e.value.isNotEmpty).toList();
+    if (links.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: const Color(0xFF022C22), borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (links.isNotEmpty) ...[
+            Text(l10n.followUsLabel, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFDF6E3), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                for (final e in links)
+                  Tooltip(
+                    message: _icons[e.key]!.$3,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _openLink(context, e.value),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: _icons[e.key]!.$2, shape: BoxShape.circle),
+                        child: Icon(_icons[e.key]!.$1, color: Colors.white, size: 22),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

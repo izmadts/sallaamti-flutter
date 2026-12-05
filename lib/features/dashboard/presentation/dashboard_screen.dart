@@ -8,7 +8,6 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/modules.dart';
 import '../../journey/presentation/journey_screen.dart';
 import '../../journey/presentation/level_avatar.dart';
-import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/language_switch_button.dart';
 import '../../../shared/widgets/notification_bell.dart';
 import '../../auth/state/auth_controller.dart';
