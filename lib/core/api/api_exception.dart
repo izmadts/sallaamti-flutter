@@ -44,7 +44,7 @@ class ApiException implements Exception {
   factory ApiException.timeout({bool urdu = false}) => ApiException(
         message: urdu
             ? 'جواب آنے میں معمول سے زیادہ وقت لگ رہا ہے — ہو سکتا ہے آپ کا کنکشن سست ہو یا سرور مصروف ہو۔ براہ کرم دوبارہ کوشش کریں۔'
-            : 'This is taking longer than expected — your connection may be slow, or our server is busy. Please try again.',
+            : 'This is taking longer than expected. Your connection may be slow, or our server is busy. Please try again.',
       );
 
   // The fallback text here only fires when the server's own response has no

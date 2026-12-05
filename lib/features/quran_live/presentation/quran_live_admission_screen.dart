@@ -544,7 +544,7 @@ class _PreferencesStep extends StatelessWidget {
           isExpanded: true,
           decoration: InputDecoration(labelText: l10n.quranLiveWhichLevelLabel),
           items: meta.levels
-              .map((l) => DropdownMenuItem(value: l.title, child: Text(l.levelNumber != null ? '${l.levelNumber} — ${l.title}' : l.title, overflow: TextOverflow.ellipsis)))
+              .map((l) => DropdownMenuItem(value: l.title, child: Text(l.levelNumber != null ? '${l.levelNumber}, ${l.title}' : l.title, overflow: TextOverflow.ellipsis)))
               .toList(),
           onChanged: onSelectedLevelChanged,
         ),
@@ -556,7 +556,7 @@ class _PreferencesStep extends StatelessWidget {
           items: [
             DropdownMenuItem(value: null, child: Text(l10n.quranLiveNoneFirstTime)),
             ...meta.levels.map((l) => DropdownMenuItem(
-                value: l.title, child: Text(l.levelNumber != null ? '${l.levelNumber} — ${l.title}' : l.title, overflow: TextOverflow.ellipsis))),
+                value: l.title, child: Text(l.levelNumber != null ? '${l.levelNumber}, ${l.title}' : l.title, overflow: TextOverflow.ellipsis))),
           ],
           onChanged: onPreviousLevelChanged,
         ),

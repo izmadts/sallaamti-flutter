@@ -144,7 +144,7 @@ class _QuranLiveMyClassScreenState extends ConsumerState<QuranLiveMyClassScreen>
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('${a.studentName} — ${a.courseTitle} — ${_admissionStatusLabel(l10n, a.status)}', style: const TextStyle(fontSize: 13)),
+                                          Text('${a.studentName}, ${a.courseTitle}, ${_admissionStatusLabel(l10n, a.status)}', style: const TextStyle(fontSize: 13)),
                                           if (a.status == 'rejected' && (a.adminNotes ?? '').isNotEmpty) ...[
                                             const SizedBox(height: 4),
                                             Text(a.adminNotes!, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
@@ -193,7 +193,7 @@ class _QuranLiveMyClassScreenState extends ConsumerState<QuranLiveMyClassScreen>
                             _detailRow(l10n.courseLabel, current.courseTitle),
                             _detailRow(l10n.groupLabel, current.groupName),
                             _detailRow(l10n.teacherLabel, current.teacher?.name ?? l10n.quranLiveTeacherTba),
-                            _detailRow(l10n.scheduleLabel, '${current.classDays.join(', ')} — ${current.classTime ?? ''}'),
+                            _detailRow(l10n.scheduleLabel, '${current.classDays.join(', ')}, ${current.classTime ?? ''}'),
                             if (current.timezone != null) _detailRow(l10n.timezoneLabel, current.timezone!),
                           ],
                         ),

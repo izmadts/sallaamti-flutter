@@ -39,7 +39,7 @@ class LearningTrack {
     key: 'skills',
     title: 'Digital Skills',
     emoji: '💻',
-    tagline: 'Practical, job-ready skills — learn at your own pace.',
+    tagline: 'Practical, job-ready skills, learn at your own pace.',
   );
 
   /// The module key its theme comes from (ModuleThemes), not the track key.
