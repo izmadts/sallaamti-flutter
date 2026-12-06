@@ -24,6 +24,13 @@ class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
   List<MemberCard> _requests = const [];
   String? _error;
   bool _saving = false;
+  final _bio = TextEditingController();
+
+  @override
+  void dispose() {
+    _bio.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -36,7 +43,10 @@ class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
       final repo = ref.read(memberRepositoryProvider);
       final s = await repo.privacy();
       final r = await repo.followRequests();
-      if (mounted) setState(() => (_s = s, _requests = r));
+      if (mounted) {
+        _bio.text = s.bio ?? '';
+        setState(() => (_s = s, _requests = r));
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.displayMessage);
     } catch (_) {
@@ -104,6 +114,28 @@ class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.push('/members/${me.id}'),
                       ),
+                    // "About me" on the public profile (owner, 6 Dec 2026).
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: TextField(
+                        controller: _bio,
+                        maxLength: 300,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: InputDecoration(labelText: l10n.profileBioLabel, hintText: l10n.profileBioHint),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FilledButton(
+                          onPressed: _saving ? null : () => _update({'public_bio': _bio.text.trim()}),
+                          child: Text(l10n.profileBioSave),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 24),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Text(l10n.privacyIntro, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),

@@ -149,6 +149,7 @@ class PrivacySettings {
   final bool showAchievements;
   final bool showDonorBadges;
   final bool shareMilestones;
+  final String? bio;
 
   const PrivacySettings({
     required this.profileVisibility,
@@ -157,6 +158,7 @@ class PrivacySettings {
     required this.showAchievements,
     required this.showDonorBadges,
     required this.shareMilestones,
+    this.bio,
   });
 
   factory PrivacySettings.fromJson(Map<String, dynamic> j) => PrivacySettings(
@@ -166,6 +168,7 @@ class PrivacySettings {
         showAchievements: j['show_achievements'] != false,
         showDonorBadges: j['show_donor_badges'] == true,
         shareMilestones: j['share_milestones'] != false,
+        bio: j['bio'] as String?,
       );
 }
 
