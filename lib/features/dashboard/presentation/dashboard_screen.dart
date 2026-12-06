@@ -6,8 +6,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/modules.dart';
-import '../../journey/presentation/daily_tasks_card.dart';
-import '../../journey/presentation/journey_screen.dart';
+import '../../journey/presentation/journey_action_icon.dart';
 import '../../journey/presentation/level_avatar.dart';
 import '../../../shared/widgets/language_switch_button.dart';
 import '../../../shared/widgets/notification_bell.dart';
@@ -74,6 +73,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         actions: [
           const NotificationBell(),
           const LanguageSwitchButton(),
+          // Journey and today's tasks (owner, 6 Dec 2026), next to the DP.
+          const JourneyActionIcon(),
           IconButton(
             // The member's picture with their journey level frame + medal.
             icon: LevelAvatar(
@@ -129,9 +130,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
-                        const SliverToBoxAdapter(child: JourneyMiniCard()),
-                        const SliverToBoxAdapter(child: DailyTasksCard()),
-                        const SliverToBoxAdapter(child: SizedBox(height: 12)),
                         const SliverToBoxAdapter(child: _ChallengesBanner()),
                         const SliverToBoxAdapter(child: SizedBox(height: 12)),
                         const SliverToBoxAdapter(child: _WallBanner()),

@@ -10,7 +10,8 @@ import '../domain/journey.dart';
 // today's tasks with their stars, the all-done bonus, the streak, and
 // today's verse or hadith with an "I've read it" button.
 class DailyTasksCard extends ConsumerStatefulWidget {
-  const DailyTasksCard({super.key});
+  final EdgeInsetsGeometry padding;
+  const DailyTasksCard({super.key, this.padding = const EdgeInsets.fromLTRB(16, 0, 16, 16)});
 
   @override
   ConsumerState<DailyTasksCard> createState() => _DailyTasksCardState();
@@ -40,7 +41,7 @@ class _DailyTasksCardState extends ConsumerState<DailyTasksCard> {
     if (d == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: widget.padding,
       child: Material(
         color: Colors.white,
         elevation: 2,
@@ -66,7 +67,9 @@ class _DailyTasksCardState extends ConsumerState<DailyTasksCard> {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: t.done || t.route == null || t.key == 'read' ? null : () => context.push(t.route!),
+                    // The verse/hadith task opens today's verse or hadith
+                    // (read, copy, share), even after it is done.
+                    onTap: t.key == 'read' ? () => context.push('/daily-content') : (t.done || t.route == null ? null : () => context.push(t.route!)),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                       decoration: BoxDecoration(color: t.done ? const Color(0xFFECFDF5) : const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(12)),
@@ -79,7 +82,7 @@ class _DailyTasksCardState extends ConsumerState<DailyTasksCard> {
                                 style: TextStyle(color: t.done ? const Color(0xFF065F46) : Colors.grey.shade800, decoration: t.done ? TextDecoration.lineThrough : null)),
                           ),
                           Text('+${t.stars} ⭐', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB8860B))),
-                          if (!t.done && t.route != null && t.key != 'read') const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                          if (t.key == 'read' || (!t.done && t.route != null)) const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
                         ],
                       ),
                     ),

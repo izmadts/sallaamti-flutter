@@ -106,6 +106,8 @@ String? resolveNotificationRoute({String? url, String? type, Map<String, dynamic
     if (userId != null) return '/members/$userId';
   }
   if (type == 'member_request') return '/settings/privacy';
+  // Today's tasks reminder (owner, 6 Dec 2026).
+  if (type == 'daily_tasks_reminder') return '/journey';
   if (type == 'admin_message_reply') return '/support';
   if (type == 'volunteer_decision') return '/volunteer';
   if (type == 'counselor_certified') return '/dashboard';

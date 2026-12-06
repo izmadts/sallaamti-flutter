@@ -13,6 +13,7 @@ import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/auth/state/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/members/presentation/member_profile_screen.dart';
+import '../../features/journey/presentation/daily_content_screen.dart';
 import '../../features/members/presentation/privacy_settings_screen.dart';
 import '../../features/faq/presentation/faq_screen.dart';
 import '../../features/nikah/presentation/nikah_blocked_screen.dart';
@@ -236,6 +237,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => MemberProfileScreen(memberId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
       ),
       GoRoute(path: '/settings/privacy', builder: (context, state) => const PrivacySettingsScreen()),
+      // Today's verse or hadith: read, copy, share (owner, 6 Dec 2026)
+      GoRoute(path: '/daily-content', builder: (context, state) => const DailyContentScreen()),
       // Trends & Challenges (owner, 2 Dec 2026)
       GoRoute(path: '/challenges', builder: (context, state) => const ChallengesScreen()),
       GoRoute(

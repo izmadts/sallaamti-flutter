@@ -327,15 +327,6 @@ class _MoreSheet extends ConsumerWidget {
                 ),
                 const Divider(height: 24),
                 _MoreTile(
-                  icon: Icons.chat_bubble_outline,
-                  iconColor: Colors.teal.shade700,
-                  label: l10n.messageAdminLabel,
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    context.push('/support');
-                  },
-                ),
-                _MoreTile(
                   leadingWidget: const WhatsappBadge(),
                   label: l10n.instantSupportWhatsappLabel,
                   onTap: () {
@@ -358,14 +349,6 @@ class _MoreSheet extends ConsumerWidget {
                       ref,
                       l10n.whatsappReportProblemMessage,
                     );
-                  },
-                ),
-                _MoreTile(
-                  leadingWidget: const WhatsappBadge(),
-                  label: l10n.joinWhatsappGroupLabel,
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    _openSocialLink(context, officialWhatsappGroupUrl);
                   },
                 ),
                 const Divider(height: 24),

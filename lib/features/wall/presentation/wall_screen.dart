@@ -138,14 +138,10 @@ class _WallScreenState extends ConsumerState<WallScreen> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _openSubmitDua,
-          icon: const Text('📣'),
-          label: Text(l10n.postToWallButton),
-        ),
         body: SafeArea(
           child: Column(
             children: [
+              Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: _composer(context)),
               _buildTagBar(context),
               Expanded(
                 child: RefreshIndicator(
@@ -206,8 +202,9 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     final l10n = AppLocalizations.of(context)!;
     final me = ref.watch(authControllerProvider).user;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Material(
+        elevation: 1,
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
@@ -283,10 +280,8 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(16),
-      itemCount: _items.length + 2,
+      itemCount: _items.length + 1,
       itemBuilder: (context, index) {
-        if (index == 0) return _composer(context);
-        index--;
         if (index == _items.length) {
           if (!_hasMore) return const SizedBox(height: 24);
           return const Padding(

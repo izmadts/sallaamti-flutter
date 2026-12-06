@@ -12,6 +12,8 @@ import '../data/journey_repository.dart';
 import '../domain/journey.dart';
 import 'level_avatar.dart';
 import 'invite_card.dart';
+import 'daily_tasks_card.dart';
+import 'journey_path_and_guide.dart';
 
 const _emerald = Color(0xFF022C22);
 const _emerald2 = Color(0xFF065F46);
@@ -62,6 +64,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
               children: [
                 _Hero(j: j),
                 const SizedBox(height: 14),
+                const DailyTasksCard(padding: EdgeInsets.zero),
+                _SectionTitle(l10n.journeyPathTitle),
+                JourneyPath(j: j),
+                const SizedBox(height: 4),
                 Row(children: [
                   _StatBox(value: '${j.memberDays}', label: l10n.journeyMemberDays),
                   const SizedBox(width: 10),
@@ -94,7 +100,14 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
                   childAspectRatio: .82,
-                  children: j.badges.map((b) => _BadgeTile(b: b)).toList(),
+                  children: ([...j.badges]..sort((a, b) {
+                          if (a.earned != b.earned) return a.earned ? -1 : 1;
+                          final pa = a.target == 0 ? 0.0 : a.progress / a.target;
+                          final pb = b.target == 0 ? 0.0 : b.progress / b.target;
+                          return pb.compareTo(pa);
+                        }))
+                      .map((b) => _BadgeTile(b: b))
+                      .toList(),
                 ),
                 if (j.breakdown.isNotEmpty) ...[
                   _SectionTitle(l10n.journeyStarsFrom),
@@ -110,8 +123,9 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
-                Text(l10n.journeyRules, style: TextStyle(fontSize: 12, color: Colors.grey.shade500, height: 1.6)),
+                _SectionTitle(l10n.journeyGuideTitle),
+                const JourneyGuide(),
+                const SizedBox(height: 24),
               ],
             ),
           );

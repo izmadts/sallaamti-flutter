@@ -121,6 +121,32 @@ class JourneyDaily {
   }
 }
 
+// One of the 10 ranks, for the achievement path (owner, 6 Dec 2026).
+class JourneyTier {
+  final int number;
+  final String color;
+  final String nameUr;
+  final String nameEn;
+  final int from;
+  final int to;
+  final int minStars;
+  final bool reached;
+  final bool complete;
+  const JourneyTier({required this.number, required this.color, required this.nameUr, required this.nameEn, required this.from, required this.to, required this.minStars, required this.reached, required this.complete});
+
+  factory JourneyTier.fromJson(Map<String, dynamic> j) => JourneyTier(
+        number: _i(j['number']),
+        color: j['color']?.toString() ?? '#10b981',
+        nameUr: j['name_ur']?.toString() ?? '',
+        nameEn: j['name_en']?.toString() ?? '',
+        from: _i(j['from']),
+        to: _i(j['to']),
+        minStars: _i(j['min_stars']),
+        reached: j['reached'] == true,
+        complete: j['complete'] == true,
+      );
+}
+
 // The member's invite link (levels plan, referral stars).
 class JourneyReferral {
   final String code;
@@ -149,7 +175,7 @@ class Journey {
   final String noteUr;
   final JourneyDaily? daily;
   final JourneyReferral? referral;
-  final int memberDaysTotal;
+  final List<JourneyTier> tiers;
 
   const Journey({
     required this.stars,
@@ -163,7 +189,7 @@ class Journey {
     required this.noteUr,
     this.daily,
     this.referral,
-    this.memberDaysTotal = 0,
+    this.tiers = const [],
   });
 
   double get progressToNext {
@@ -188,7 +214,7 @@ class Journey {
       noteUr: j['note_ur']?.toString() ?? '',
       daily: j['daily'] is Map ? JourneyDaily.fromJson(Map<String, dynamic>.from(j['daily'] as Map)) : null,
       referral: j['referral'] is Map ? JourneyReferral.fromJson(Map<String, dynamic>.from(j['referral'] as Map)) : null,
-      memberDaysTotal: _i(j['member_days']),
+      tiers: l('tiers').map(JourneyTier.fromJson).toList(),
     );
   }
 }
