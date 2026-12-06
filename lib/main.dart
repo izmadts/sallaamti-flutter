@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,10 +16,15 @@ import 'shared/widgets/app_bottom_nav.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  await initLocalNotifications();
-  unawaited(initMetaAppEvents());
+  // No FirebaseMessaging.onBackgroundMessage (Play Console ANR, 7 Dec 2026):
+  // the handler did nothing, yet registering it made Android start a whole
+  // Flutter engine in the background for every push, which on slow phones
+  // ran past the broadcast time limit. Every push carries a notification
+  // block, so Android shows it by itself; taps are handled on launch.
   runApp(const ProviderScope(child: SallaamtiApp()));
+  // Set up after the first frame so the app opens sooner.
+  unawaited(initLocalNotifications());
+  unawaited(initMetaAppEvents());
 }
 
 class SallaamtiApp extends ConsumerWidget {
