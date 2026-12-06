@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/wall_repository.dart';
 
+// Pops with the server's status: 'approved' (on the Wall now) or 'pending'.
 class WallSubmitDuaSheet extends ConsumerStatefulWidget {
   const WallSubmitDuaSheet({super.key});
 
@@ -18,6 +19,7 @@ class WallSubmitDuaSheet extends ConsumerStatefulWidget {
 class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
   final _bodyController = TextEditingController();
   bool _isAnonymous = false;
+  String _kind = 'general'; // general | dua (levels plan)
   final List<File> _images = [];
   bool _submitting = false;
   String? _error;
@@ -65,8 +67,8 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
     });
 
     try {
-      await ref.read(wallRepositoryProvider).submitDua(body: body, isAnonymous: _isAnonymous, images: _images);
-      if (mounted) Navigator.of(context).pop(true);
+      final status = await ref.read(wallRepositoryProvider).submitDua(body: body, kind: _kind, isAnonymous: _isAnonymous, images: _images);
+      if (mounted) Navigator.of(context).pop(status);
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);
     } catch (_) {
@@ -99,10 +101,19 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-            l10n.wallDuaReviewNoticeMessage,
+            l10n.wallPostReviewNotice,
             style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'general', label: Text(l10n.wallKindGeneral)),
+              ButtonSegment(value: 'dua', label: Text(l10n.wallKindDua)),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (v) => setState(() => _kind = v.first),
+          ),
+          const SizedBox(height: 12),
           if (_error != null) ...[
             Container(
               padding: const EdgeInsets.all(12),
@@ -113,7 +124,7 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
           ],
           TextFormField(
             controller: _bodyController,
-            decoration: InputDecoration(hintText: l10n.wallDuaPromptHint),
+            decoration: InputDecoration(hintText: _kind == 'dua' ? l10n.wallDuaPromptHint : l10n.wallComposerHint),
             minLines: 3,
             maxLines: 6,
             maxLength: 1000,

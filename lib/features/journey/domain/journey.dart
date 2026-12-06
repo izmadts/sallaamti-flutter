@@ -121,6 +121,22 @@ class JourneyDaily {
   }
 }
 
+// The member's invite link (levels plan, referral stars).
+class JourneyReferral {
+  final String code;
+  final String link;
+  final int friends;
+  final int opens;
+  const JourneyReferral({required this.code, required this.link, required this.friends, required this.opens});
+
+  factory JourneyReferral.fromJson(Map<String, dynamic> j) => JourneyReferral(
+        code: j['code']?.toString() ?? '',
+        link: j['link']?.toString() ?? '',
+        friends: _i(j['friends']),
+        opens: _i(j['opens']),
+      );
+}
+
 class Journey {
   final int stars;
   final JourneyLevel level;
@@ -132,6 +148,8 @@ class Journey {
   final List<JourneyBadge> badges;
   final String noteUr;
   final JourneyDaily? daily;
+  final JourneyReferral? referral;
+  final int memberDaysTotal;
 
   const Journey({
     required this.stars,
@@ -144,6 +162,8 @@ class Journey {
     required this.badges,
     required this.noteUr,
     this.daily,
+    this.referral,
+    this.memberDaysTotal = 0,
   });
 
   double get progressToNext {
@@ -167,6 +187,8 @@ class Journey {
       badges: l('badges').map(JourneyBadge.fromJson).toList(),
       noteUr: j['note_ur']?.toString() ?? '',
       daily: j['daily'] is Map ? JourneyDaily.fromJson(Map<String, dynamic>.from(j['daily'] as Map)) : null,
+      referral: j['referral'] is Map ? JourneyReferral.fromJson(Map<String, dynamic>.from(j['referral'] as Map)) : null,
+      memberDaysTotal: _i(j['member_days']),
     );
   }
 }

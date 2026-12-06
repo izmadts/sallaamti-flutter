@@ -39,14 +39,47 @@ class VolunteerApplicationInfo {
       );
 }
 
+// Conditions to apply (levels plan): Level 5, the 5 daily prayers
+// challenge, and the required Quran courses. Earlier applicants are exempt.
+class VolunteerCondition {
+  final String label;
+  final String detail;
+  final bool done;
+  final String? route;
+  const VolunteerCondition({required this.label, required this.detail, required this.done, this.route});
+
+  factory VolunteerCondition.fromJson(Map<String, dynamic> j) => VolunteerCondition(
+        label: j['label']?.toString() ?? '',
+        detail: j['detail']?.toString() ?? '',
+        done: j['done'] == true,
+        route: j['app'] as String?,
+      );
+}
+
+class VolunteerRequirements {
+  final bool ok;
+  final int done;
+  final int total;
+  final List<VolunteerCondition> items;
+  const VolunteerRequirements({required this.ok, required this.done, required this.total, required this.items});
+
+  factory VolunteerRequirements.fromJson(Map<String, dynamic> j) => VolunteerRequirements(
+        ok: j['ok'] == true,
+        done: (j['done'] as num?)?.toInt() ?? 0,
+        total: (j['total'] as num?)?.toInt() ?? 0,
+        items: ((j['items'] ?? []) as List).map((e) => VolunteerCondition.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      );
+}
+
 class VolunteerRepository {
   final ApiClient _client;
   VolunteerRepository(this._client);
 
-  Future<VolunteerApplicationInfo?> status() async {
+  Future<(VolunteerApplicationInfo?, VolunteerRequirements?)> status() async {
     final data = await _client.get('/volunteer/status');
-    if (data['application'] == null) return null;
-    return VolunteerApplicationInfo.fromJson(Map<String, dynamic>.from(data['application'] as Map));
+    final app = data['application'] == null ? null : VolunteerApplicationInfo.fromJson(Map<String, dynamic>.from(data['application'] as Map));
+    final req = data['requirements'] is Map ? VolunteerRequirements.fromJson(Map<String, dynamic>.from(data['requirements'] as Map)) : null;
+    return (app, req);
   }
 
   Future<VolunteerApplicationInfo> apply({String? city, String? areaOfInterest, String? message}) async {

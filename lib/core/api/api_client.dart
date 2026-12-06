@@ -59,6 +59,9 @@ class ApiClient {
   Future<Map<String, dynamic>> post(String path, {Map<String, dynamic>? data}) =>
       _request(() => _dio.post(path, data: data));
 
+  Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? data}) =>
+      _request(() => _dio.patch(path, data: data));
+
   Future<Map<String, dynamic>> delete(String path, {Map<String, dynamic>? query}) =>
       _request(() => _dio.delete(path, queryParameters: query));
 

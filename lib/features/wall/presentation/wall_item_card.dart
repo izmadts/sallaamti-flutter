@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -106,6 +107,42 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     ];
   }
 
+  // Hold the reaction button: all five reactions (levels plan).
+  Future<void> _pickReaction() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final e in wallReactionTypes.entries)
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(c).pop(e.key),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(e.value.$1, style: const TextStyle(fontSize: 30)),
+                      const SizedBox(height: 4),
+                      Text(e.value.$2, style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) _react(picked);
+  }
+
+  void _openProfile() {
+    final id = _item.author?.id;
+    if (id != null) context.push('/members/$id');
+  }
+
   void _openComments() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => WallCommentsScreen(item: _item)));
   }
@@ -114,14 +151,16 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     final url = _item.shareUrl;
     if (url == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final caption = _item.type == 'dua' ? l10n.wallDuaShareCaption : (_item.title ?? stripHtmlToText(_item.body));
+    final caption = _item.isDuaRequest ? l10n.wallDuaShareCaption : (_item.title ?? stripHtmlToText(_item.body));
     SharePlus.instance.share(ShareParams(text: '$caption\n\n$url'));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isDua = _item.type == 'dua';
+    // A dua request keeps its own look; a General post looks like a post.
+    final isDua = _item.isDuaRequest;
+    final isMilestone = _item.kind == 'milestone';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -175,20 +214,26 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
               children: [
                 Row(
                   children: [
-                    AuthedAvatar(
+                    GestureDetector(
+                      onTap: _openProfile,
+                      child: AuthedAvatar(
                       url: _item.author?.avatar,
                       radius: 16,
                       backgroundColor: isDua ? const Color(0xFF6D4AAE).withValues(alpha: 0.15) : Colors.teal.withValues(alpha: 0.1),
                       fallback: Text(isDua ? '🤲' : (_item.author?.name.characters.first ?? '?'), style: const TextStyle(fontSize: 13)),
+                    ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _item.author?.name ?? l10n.communityMemberFallback,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          GestureDetector(
+                            onTap: _openProfile,
+                            child: Text(
+                              _item.author?.name ?? l10n.communityMemberFallback,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
                           ),
                           Text(
                             _timeAgo(l10n, _item.createdAt.toLocal()),
@@ -198,6 +243,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                       ),
                     ),
                     if (isDua) const Text('🤲', style: TextStyle(fontSize: 20)),
+                    if (isMilestone) const Text('🏅', style: TextStyle(fontSize: 20)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -247,16 +293,28 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    for (final entry in wallReactionTypes.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _ReactionChip(
-                          emoji: entry.value.$1,
-                          count: _item.reactionCounts[entry.key] ?? 0,
-                          active: _item.myReaction == entry.key,
-                          onTap: _reacting ? null : () => _react(entry.key),
-                        ),
+                    // One tap: Like (or take back my reaction); hold: all five.
+                    Tooltip(
+                      message: l10n.wallReactHoldHint,
+                      child: _ReactionChip(
+                        emoji: wallReactionTypes[_item.myReaction]?.$1 ?? wallReactionTypes['like']!.$1,
+                        label: _item.myReaction == null ? l10n.wallReactLike : null,
+                        count: _item.reactionCounts.values.fold(0, (a, b) => a + b),
+                        active: _item.myReaction != null,
+                        onTap: _reacting ? null : () => _react(_item.myReaction ?? 'like'),
+                        onLongPress: _reacting ? null : _pickReaction,
                       ),
+                    ),
+                    const SizedBox(width: 6),
+                    // The reactions people used, most first.
+                    Text(
+                      (wallReactionTypes.keys.where((k) => (_item.reactionCounts[k] ?? 0) > 0).toList()
+                            ..sort((a, b) => (_item.reactionCounts[b] ?? 0).compareTo(_item.reactionCounts[a] ?? 0)))
+                          .take(3)
+                          .map((k) => wallReactionTypes[k]!.$1)
+                          .join(),
+                      style: const TextStyle(fontSize: 13),
+                    ),
                     const Spacer(),
                     if (_item.viewsCount > 0)
                       Padding(
@@ -436,15 +494,18 @@ class _PollWidget extends StatelessWidget {
 
 class _ReactionChip extends StatelessWidget {
   final String emoji;
+  final String? label;
   final int count;
   final bool active;
   final VoidCallback? onTap;
-  const _ReactionChip({required this.emoji, required this.count, required this.active, required this.onTap});
+  final VoidCallback? onLongPress;
+  const _ReactionChip({required this.emoji, this.label, required this.count, required this.active, required this.onTap, this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -457,6 +518,10 @@ class _ReactionChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(emoji, style: const TextStyle(fontSize: 13)),
+            if (label != null) ...[
+              const SizedBox(width: 4),
+              Text(label!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey.shade700)),
+            ],
             if (count > 0) ...[
               const SizedBox(width: 4),
               Text('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: active ? const Color(0xFF0D6B6B) : Colors.grey.shade700)),

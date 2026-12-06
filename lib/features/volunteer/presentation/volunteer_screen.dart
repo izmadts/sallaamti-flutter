@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -43,6 +44,7 @@ class VolunteerScreen extends ConsumerStatefulWidget {
 
 class _VolunteerScreenState extends ConsumerState<VolunteerScreen> {
   VolunteerApplicationInfo? _application;
+  VolunteerRequirements? _requirements;
   bool _loading = true;
   bool _reapplying = false;
   String? _error;
@@ -60,8 +62,11 @@ class _VolunteerScreenState extends ConsumerState<VolunteerScreen> {
     });
     try {
       final repo = ref.read(volunteerRepositoryProvider);
-      final application = await repo.status();
-      setState(() => _application = application);
+      final (application, requirements) = await repo.status();
+      setState(() {
+        _application = application;
+        _requirements = requirements;
+      });
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);
     } catch (_) {
@@ -107,6 +112,12 @@ class _VolunteerScreenState extends ConsumerState<VolunteerScreen> {
       );
     }
 
+    // The form only opens once every condition is met (levels plan).
+    final req = _requirements;
+    if ((_application == null || _reapplying) && req != null && !req.ok) {
+      return RefreshIndicator(onRefresh: _load, child: _VolunteerConditions(req: req));
+    }
+
     if (_application == null || _reapplying) {
       return _VolunteerApplyForm(
         onSubmitted: (application) {
@@ -121,6 +132,44 @@ class _VolunteerScreenState extends ConsumerState<VolunteerScreen> {
     return _VolunteerStatusView(
       application: _application!,
       onReapply: () => setState(() => _reapplying = true),
+    );
+  }
+}
+
+class _VolunteerConditions extends StatelessWidget {
+  final VolunteerRequirements req;
+  const _VolunteerConditions({required this.req});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Text('🙌', style: TextStyle(fontSize: 48)),
+        const SizedBox(height: 12),
+        Text(l10n.becomeAVolunteerTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 16),
+        Text(l10n.volunteerConditionsTitle(req.done, req.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        const SizedBox(height: 8),
+        for (final c in req.items)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                radius: 13,
+                backgroundColor: c.done ? const Color(0xFF059669) : Colors.grey.shade300,
+                child: c.done ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+              ),
+              title: Text(c.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(c.detail),
+              trailing: (!c.done && c.route != null)
+                  ? TextButton(onPressed: () => context.push(c.route!), child: Text(l10n.volunteerConditionStart))
+                  : null,
+            ),
+          ),
+        const SizedBox(height: 12),
+        Text(l10n.volunteerConditionsHint, style: TextStyle(color: Colors.grey.shade600)),
+      ],
     );
   }
 }

@@ -43,6 +43,8 @@ const _wallTypes = {
   // CommunityPostPublished — every non-announcement Community Post, see
   // that notification's own class docblock.
   'community_post',
+  // NewPostFromFollowed: someone you follow posted (levels plan).
+  'wall_following_post',
 };
 
 // NikahProfileVerified/NikahProfileRejected/NikahProfileSuspended — all land
@@ -97,6 +99,13 @@ String? resolveNotificationRoute({String? url, String? type, Map<String, dynamic
   if (_certificateTypes.contains(type)) return '/learning/certificates';
   if (type == 'community_announcement') return '/wall?tag=Announcement';
   if (type == 'question_answered') return '/qa';
+  // Follow and badges (levels plan, Phase 2): the other member's profile,
+  // the requests list, or your own profile for a badge.
+  if (type == 'member_follow' || type == 'member_accepted' || type == 'badge_awarded') {
+    final userId = data['user_id'];
+    if (userId != null) return '/members/$userId';
+  }
+  if (type == 'member_request') return '/settings/privacy';
   if (type == 'admin_message_reply') return '/support';
   if (type == 'volunteer_decision') return '/volunteer';
   if (type == 'counselor_certified') return '/dashboard';

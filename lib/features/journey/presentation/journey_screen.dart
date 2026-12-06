@@ -11,6 +11,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../data/journey_repository.dart';
 import '../domain/journey.dart';
 import 'level_avatar.dart';
+import 'invite_card.dart';
 
 const _emerald = Color(0xFF022C22);
 const _emerald2 = Color(0xFF065F46);
@@ -68,6 +69,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                   const SizedBox(width: 10),
                   _StatBox(value: '${j.badgesEarned}', label: l10n.journeyBadges),
                 ]),
+                if (j.referral != null) ...[
+                  const SizedBox(height: 14),
+                  InviteCard(referral: j.referral!, canEnterCode: j.memberDays <= 7),
+                ],
                 _SectionTitle(l10n.journeyModules),
                 Wrap(
                   spacing: 8,

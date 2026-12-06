@@ -271,6 +271,33 @@ class _MoreSheet extends ConsumerWidget {
                     context.push('/notifications');
                   },
                 ),
+                // Public profile, privacy and invites (levels plan, Phase 2).
+                if (ref.watch(authControllerProvider).user != null)
+                  _MoreTile(
+                    icon: Icons.person_outline,
+                    label: l10n.memberMyProfile,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push('/members/${ref.read(authControllerProvider).user!.id}');
+                    },
+                  ),
+                _MoreTile(
+                  icon: Icons.lock_outline,
+                  label: l10n.memberPrivacySettings,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/settings/privacy');
+                  },
+                ),
+                _MoreTile(
+                  icon: Icons.group_add_outlined,
+                  iconColor: const Color(0xFF065F46),
+                  label: l10n.inviteTitle,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/journey');
+                  },
+                ),
                 _MoreTile(
                   icon: Icons.account_circle_outlined,
                   label: l10n.myAccountLabel,

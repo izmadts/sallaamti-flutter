@@ -15,6 +15,12 @@ class JourneyRepository {
   }
 
   // Daily task "read today's verse or hadith".
+  // "Who invited you?": a friend's code, in the member's first week.
+  Future<Journey> addReferrer(String code) async {
+    final data = await _client.post('/journey/referrer', data: {'code': code});
+    return Journey.fromJson(Map<String, dynamic>.from(data['journey'] as Map));
+  }
+
   Future<Journey> markRead() async {
     final data = await _client.post('/journey/tasks/read');
     return Journey.fromJson(Map<String, dynamic>.from(data['journey'] as Map));

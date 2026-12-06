@@ -5,20 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../auth/state/auth_controller.dart';
 
-// Same fixed set as the backend's Reaction::TYPES — an "Ameen"-style
-// reaction shared by duas and posts alike.
+// Same fixed set as the backend's Reaction::TYPES. Like first: one tap on
+// the reaction button is Like, holding it opens the rest (levels plan).
 const wallReactionTypes = {
+  'like': ('👍', 'Like'),
+  'love': ('❤️', 'Love'),
   'ameen': ('🤲', 'Ameen'),
   'jazakallah': ('🌟', 'JazakAllah'),
   'mashaallah': ('✨', 'MashaAllah'),
 };
 
 class WallAuthor {
+  // A member's id (their public profile); null for staff Community Posts.
+  final int? id;
   final String name;
   final String? avatar;
-  WallAuthor({required this.name, this.avatar});
+  WallAuthor({this.id, required this.name, this.avatar});
 
   factory WallAuthor.fromJson(Map<String, dynamic> json) => WallAuthor(
+        id: _asInt(json['id']),
         name: json['name'] as String,
         avatar: json['avatar'] as String?,
       );
@@ -54,6 +59,8 @@ class PollOption {
 
 class WallItem {
   final String type; // 'dua' | 'post'
+  // For a member post ('dua' type): general | dua | milestone (levels plan).
+  final String? kind;
   final int id;
   final WallAuthor? author;
   final bool isAnonymous;
@@ -81,8 +88,11 @@ class WallItem {
 
   bool get isPoll => pollResults != null;
 
+  bool get isDuaRequest => type == 'dua' && (kind ?? 'dua') == 'dua';
+
   WallItem({
     required this.type,
+    this.kind,
     required this.id,
     this.author,
     required this.isAnonymous,
@@ -116,6 +126,7 @@ class WallItem {
   }) =>
       WallItem(
         type: type,
+        kind: kind,
         id: id,
         author: author,
         isAnonymous: isAnonymous,
@@ -141,6 +152,7 @@ class WallItem {
 
   factory WallItem.fromJson(Map<String, dynamic> json) => WallItem(
         type: json['type'] as String,
+        kind: json['kind'] as String?,
         id: _asInt(json['id']) ?? 0,
         author: json['author'] != null ? WallAuthor.fromJson(Map<String, dynamic>.from(json['author'] as Map)) : null,
         isAnonymous: json['is_anonymous'] as bool? ?? false,
@@ -232,13 +244,17 @@ class WallRepository {
     );
   }
 
-  Future<void> submitDua({required String body, bool isAnonymous = false, List<File> images = const []}) =>
-      _client.postMultipart('/wall/dua', fields: {
-        'body': body,
-        'is_anonymous': isAnonymous,
-      }, files: {
-        if (images.isNotEmpty) 'images[]': images,
-      });
+  // Returns 'approved' (Level 3+ post straight away) or 'pending' (reviewed first).
+  Future<String> submitDua({required String body, String kind = 'general', bool isAnonymous = false, List<File> images = const []}) async {
+    final data = await _client.postMultipart('/wall/dua', fields: {
+      'body': body,
+      'kind': kind,
+      'is_anonymous': isAnonymous,
+    }, files: {
+      if (images.isNotEmpty) 'images[]': images,
+    });
+    return data['status']?.toString() ?? 'pending';
+  }
 
   Future<WallItem> react(String type, int id, String reactionType) async {
     final data = await _client.post('/wall/$type/$id/react', data: {'type': reactionType});

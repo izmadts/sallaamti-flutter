@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/authed_avatar.dart';
+import '../../auth/state/auth_controller.dart';
+
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -106,15 +109,16 @@ class _WallScreenState extends ConsumerState<WallScreen> {
 
   Future<void> _openSubmitDua() async {
     final l10n = AppLocalizations.of(context)!;
-    final submitted = await showModalBottomSheet<bool>(
+    final status = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (context) => const WallSubmitDuaSheet(),
     );
-    if (submitted == true && mounted) {
+    if (status != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.wallDuaSubmittedMessage)),
+        SnackBar(content: Text(status == 'approved' ? l10n.wallPostLiveMessage : l10n.wallPostReviewMessage)),
       );
+      if (status == 'approved') _load(reset: true);
     }
   }
 
@@ -164,7 +168,7 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     // server's own tag list will also naturally include them once a
     // matching post exists. Unlike 'Proposal', an Announcement still shows
     // in "All" too — it's meant to be seen widely, not tucked away.
-    final tags = {'all', 'dua', 'Proposal', 'Announcement', ..._availableTags}.toList();
+    final tags = {'all', 'following', 'dua', 'Proposal', 'Announcement', ..._availableTags}.toList();
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -177,6 +181,7 @@ class _WallScreenState extends ConsumerState<WallScreen> {
           final selected = tag == _activeTag;
           final label = switch (tag) {
             'all' => l10n.wallTagAll,
+            'following' => l10n.wallTagFollowing,
             'dua' => l10n.wallTagDuas,
             'Proposal' => l10n.wallTagProposals,
             'Announcement' => l10n.wallTagAnnouncements,
@@ -192,6 +197,41 @@ class _WallScreenState extends ConsumerState<WallScreen> {
             side: BorderSide(color: selected ? Colors.transparent : Colors.grey.shade300),
           );
         },
+      ),
+    );
+  }
+
+  // "What's on your mind?" at the top of the feed (levels plan).
+  Widget _composer(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final me = ref.watch(authControllerProvider).user;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _openSubmitDua,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                AuthedAvatar(url: me?.avatarUrl, radius: 18, fallback: const Icon(Icons.person, size: 18)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(24)),
+                    child: Text(l10n.wallComposerHint, style: TextStyle(color: Colors.grey.shade600)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.photo_library_outlined, color: Colors.green.shade600),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -228,7 +268,11 @@ class _WallScreenState extends ConsumerState<WallScreen> {
               children: [
                 const Text('📣', style: TextStyle(fontSize: 48)),
                 const SizedBox(height: 12),
-                Text(l10n.wallNothingHereYetMessage, style: TextStyle(color: Colors.grey.shade600)),
+                Text(
+                  _activeTag == 'following' ? l10n.wallFollowingEmpty : l10n.wallNothingHereYetMessage,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey.shade600),
+                ),
               ],
             ),
           ),
@@ -239,8 +283,10 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(16),
-      itemCount: _items.length + 1,
+      itemCount: _items.length + 2,
       itemBuilder: (context, index) {
+        if (index == 0) return _composer(context);
+        index--;
         if (index == _items.length) {
           if (!_hasMore) return const SizedBox(height: 24);
           return const Padding(
