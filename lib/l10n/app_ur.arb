@@ -1269,5 +1269,6 @@
   "donationUsedPercent": "{percent}% استعمال ہوا",
   "donationNotUsedYet": "ابھی استعمال نہیں ہوا۔ استعمال ہونے پر آپ کو اطلاع ملے گی۔",
   "donationReceipt": "رسید",
-  "donationTransparencyLink": "عطیات کہاں جاتے ہیں"
+  "donationTransparencyLink": "عطیات کہاں جاتے ہیں",
+  "wallReactAmeen": "آمین"
 }

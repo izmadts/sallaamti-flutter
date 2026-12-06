@@ -138,6 +138,9 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     if (picked != null) _react(picked);
   }
 
+  // A dua request asks for Ameen, so one tap there says Ameen.
+  String get _defaultReaction => _item.isDuaRequest ? 'ameen' : 'like';
+
   void _openProfile() {
     final id = _item.author?.id;
     if (id != null) context.push('/members/$id');
@@ -293,15 +296,16 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    // One tap: Like (or take back my reaction); hold: all five.
+                    // One tap: Ameen on a dua request, Like on anything else (or
+                    // take back my reaction); hold: all five (owner, 7 Dec 2026).
                     Tooltip(
                       message: l10n.wallReactHoldHint,
                       child: _ReactionChip(
-                        emoji: wallReactionTypes[_item.myReaction]?.$1 ?? wallReactionTypes['like']!.$1,
-                        label: _item.myReaction == null ? l10n.wallReactLike : null,
+                        emoji: wallReactionTypes[_item.myReaction]?.$1 ?? wallReactionTypes[_defaultReaction]!.$1,
+                        label: _item.myReaction == null ? (_defaultReaction == 'ameen' ? l10n.wallReactAmeen : l10n.wallReactLike) : null,
                         count: _item.reactionCounts.values.fold(0, (a, b) => a + b),
                         active: _item.myReaction != null,
-                        onTap: _reacting ? null : () => _react(_item.myReaction ?? 'like'),
+                        onTap: _reacting ? null : () => _react(_item.myReaction ?? _defaultReaction),
                         onLongPress: _reacting ? null : _pickReaction,
                       ),
                     ),

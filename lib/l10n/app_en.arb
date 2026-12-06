@@ -1358,5 +1358,6 @@
   "@donationUsedPercent": {"placeholders": {"percent": {"type": "int"}}},
   "donationNotUsedYet": "Not used yet. You will get a notification when it is.",
   "donationReceipt": "Receipt",
-  "donationTransparencyLink": "Where donations go"
+  "donationTransparencyLink": "Where donations go",
+  "wallReactAmeen": "Ameen"
 }
