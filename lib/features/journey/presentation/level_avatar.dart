@@ -26,21 +26,29 @@ class _Tier {
   const _Tier(this.ring, this.badge, this.badgeText, this.width, {this.glow = false, this.sparkle = false, this.icon});
 }
 
+// 100 levels in 10 tiers of 10 (owner, 5 Dec 2026), the same colours as the
+// website: emerald, turquoise, blue, purple, silver, gold, rose gold, ruby,
+// diamond and noor. Higher tiers get a thicker ring, then a glow (tier 5+),
+// then a spark (tier 7+); level 100 shows a crown.
+const _tiers = <_Tier>[
+  _Tier([Color(0xFF34D399), Color(0xFF065F46), Color(0xFF10B981)], Color(0xFF065F46), Color(0xFFF0D28C), 2.5),
+  _Tier([Color(0xFF5EEAD4), Color(0xFF0F766E), Color(0xFF14B8A6)], Color(0xFF0F766E), Colors.white, 2.6),
+  _Tier([Color(0xFF93C5FD), Color(0xFF1D4ED8), Color(0xFF3B82F6)], Color(0xFF1D4ED8), Colors.white, 2.8),
+  _Tier([Color(0xFFC4B5FD), Color(0xFF6D28D9), Color(0xFF8B5CF6)], Color(0xFF6D28D9), Colors.white, 3),
+  _Tier([Color(0xFFCBD5E1), Color(0xFFFFFFFF), Color(0xFF94A3B8)], Color(0xFF64748B), Colors.white, 3.2, glow: true),
+  _Tier([Color(0xFFD4A017), Color(0xFFF0D28C), Color(0xFFB8860B)], Color(0xFFD4A017), Color(0xFF3B2A00), 3.4, glow: true),
+  _Tier([Color(0xFFE8A598), Color(0xFFFFE4DC), Color(0xFFB76E79)], Color(0xFFB76E79), Colors.white, 3.6, glow: true, sparkle: true),
+  _Tier([Color(0xFFFB7185), Color(0xFF9F1239), Color(0xFFE11D48)], Color(0xFF9F1239), Colors.white, 3.8, glow: true, sparkle: true),
+  _Tier([Color(0xFFE0F2FE), Color(0xFF7DD3FC), Color(0xFFFFFFFF), Color(0xFF38BDF8)], Color(0xFF0369A1), Colors.white, 4, glow: true, sparkle: true),
+  _Tier([Color(0xFFFFF7D6), Color(0xFFFDE68A), Color(0xFFFFFFFF), Color(0xFFD4A017)], Color(0xFFD4A017), Color(0xFF3B2A00), 4.4, glow: true, sparkle: true),
+];
+
 _Tier _tierFor(int level) {
-  if (level >= 9) {
-    return const _Tier([Color(0xFFF7D774), Color(0xFFE8A0A0), Color(0xFFD4A017), Color(0xFFFFF1C1)], Color(0xFFD4A017), Color(0xFF3B2A00), 4,
-        glow: true, sparkle: true, icon: Icons.workspace_premium);
+  final tier = _tiers[((level.clamp(1, 100) - 1) ~/ 10)];
+  if (level >= 100) {
+    return _Tier(tier.ring, tier.badge, tier.badgeText, tier.width, glow: true, sparkle: true, icon: Icons.workspace_premium);
   }
-  if (level >= 7) {
-    return const _Tier([Color(0xFFD4A017), Color(0xFFFFF1C1), Color(0xFFB8860B)], Color(0xFFD4A017), Color(0xFF3B2A00), 3.5, glow: true, sparkle: true);
-  }
-  if (level >= 5) {
-    return const _Tier([Color(0xFFD4A017), Color(0xFFF0D28C), Color(0xFFB8860B)], Color(0xFFD4A017), Color(0xFF3B2A00), 3, glow: true);
-  }
-  if (level >= 3) {
-    return const _Tier([Color(0xFFCBD5E1), Color(0xFFFFFFFF), Color(0xFF94A3B8)], Color(0xFF64748B), Colors.white, 2.5);
-  }
-  return const _Tier([Color(0xFF34D399), Color(0xFF065F46), Color(0xFF10B981)], Color(0xFF065F46), Color(0xFFF0D28C), 2.5);
+  return tier;
 }
 
 /// The member's own picture with their journey level around it: a slowly
@@ -140,7 +148,7 @@ class _LevelAvatarState extends ConsumerState<LevelAvatar> with TickerProviderSt
               alignment: Alignment.center,
               child: tier.icon != null && badgeSize >= 18
                   ? Icon(tier.icon, size: badgeSize * 0.7, color: tier.badgeText)
-                  : Text('$level', style: TextStyle(fontSize: badgeSize * 0.58, fontWeight: FontWeight.w900, color: tier.badgeText, height: 1)),
+                  : Text('$level', style: TextStyle(fontSize: badgeSize * (level >= 100 ? 0.4 : level >= 10 ? 0.5 : 0.58), fontWeight: FontWeight.w900, color: tier.badgeText, height: 1)),
             ),
           ),
           if (isNew)

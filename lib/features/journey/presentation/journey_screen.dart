@@ -136,11 +136,11 @@ class _Hero extends StatelessWidget {
           height: 140,
           child: CustomPaint(
             painter: _RingPainter(j.progressToNext),
-            child: Center(child: Text('${j.level.number}', style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900, color: _gold2))),
+            child: Center(child: Text('${j.level.number}', style: TextStyle(fontSize: j.level.number >= 100 ? 42 : 56, fontWeight: FontWeight.w900, color: _gold2))),
           ),
         ),
         const SizedBox(height: 10),
-        Text('${l10n.journeyLevel} ${j.level.number} · ${j.level.nameUr}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _gold2)),
+        Text('${l10n.journeyLevel} ${j.level.number} / 100 · ${j.level.nameUr}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _gold2)),
         const SizedBox(height: 4),
         Text('⭐ ${j.stars} ${l10n.journeyStars}', style: const TextStyle(fontSize: 17, color: _cream)),
         if (j.level.nextMin != null) ...[
@@ -150,7 +150,7 @@ class _Hero extends StatelessWidget {
             child: LinearProgressIndicator(value: j.progressToNext, minHeight: 10, color: _gold, backgroundColor: Colors.white24),
           ),
           const SizedBox(height: 6),
-          Text('«${j.level.nextNameUr}» ${l10n.journeyToNext}: ${j.level.toNext} ${l10n.journeyStars}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          Text('${l10n.journeyLevel} ${j.level.nextNumber} ${l10n.journeyToNext}: ${j.level.toNext} ${l10n.journeyStars}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
         ],
         const SizedBox(height: 8),
         Text(j.noteUr, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 11)),
