@@ -66,6 +66,61 @@ class JourneyStarPart {
       JourneyStarPart(labelUr: j['label_ur']?.toString() ?? '', count: _i(j['count']), stars: _i(j['stars']));
 }
 
+// Today's tasks (levels plan, part 2, owner 5 Dec 2026). Mirrors journey.daily.
+class DailyTask {
+  final String key;
+  final String label;
+  final int stars;
+  final bool done;
+  final String? route;
+  const DailyTask({required this.key, required this.label, required this.stars, required this.done, this.route});
+  factory DailyTask.fromJson(Map<String, dynamic> j) => DailyTask(
+        key: j['key'].toString(),
+        label: j['label_ur']?.toString() ?? '',
+        stars: _i(j['stars']),
+        done: j['done'] == true,
+        route: j['route']?.toString(),
+      );
+}
+
+class DailyContentItem {
+  final String type;
+  final String? arabic;
+  final String translation;
+  final String? reference;
+  const DailyContentItem({required this.type, this.arabic, required this.translation, this.reference});
+}
+
+class JourneyDaily {
+  final List<DailyTask> tasks;
+  final int doneCount;
+  final bool allDone;
+  final int bonus;
+  final int starsToday;
+  final int cap;
+  final int streak;
+  final DailyContentItem? content;
+  const JourneyDaily({required this.tasks, required this.doneCount, required this.allDone, required this.bonus, required this.starsToday, required this.cap, required this.streak, this.content});
+
+  bool get readDone => tasks.any((t) => t.key == 'read' && t.done);
+
+  factory JourneyDaily.fromJson(Map<String, dynamic> j) {
+    final c = j['content'] is Map ? Map<String, dynamic>.from(j['content'] as Map) : null;
+    return JourneyDaily(
+      tasks: ((j['tasks'] ?? []) as List).map((e) => DailyTask.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      doneCount: _i(j['done_count']),
+      allDone: j['all_done'] == true,
+      bonus: _i(j['bonus']),
+      starsToday: _i(j['stars_today']),
+      cap: _i(j['cap']),
+      streak: _i(j['streak']),
+      content: c == null
+          ? null
+          : DailyContentItem(type: c['type']?.toString() ?? 'ayah', arabic: c['arabic_text']?.toString(), translation: c['translation']?.toString() ?? '', reference: c['reference']?.toString()),
+    );
+  }
+}
+
 class Journey {
   final int stars;
   final JourneyLevel level;
@@ -76,6 +131,7 @@ class Journey {
   final List<JourneyModule> modules;
   final List<JourneyBadge> badges;
   final String noteUr;
+  final JourneyDaily? daily;
 
   const Journey({
     required this.stars,
@@ -87,6 +143,7 @@ class Journey {
     required this.modules,
     required this.badges,
     required this.noteUr,
+    this.daily,
   });
 
   double get progressToNext {
@@ -109,6 +166,7 @@ class Journey {
       modules: l('modules').map(JourneyModule.fromJson).toList(),
       badges: l('badges').map(JourneyBadge.fromJson).toList(),
       noteUr: j['note_ur']?.toString() ?? '',
+      daily: j['daily'] is Map ? JourneyDaily.fromJson(Map<String, dynamic>.from(j['daily'] as Map)) : null,
     );
   }
 }
