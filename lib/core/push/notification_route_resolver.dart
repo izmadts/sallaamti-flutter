@@ -72,6 +72,8 @@ const _certificateTypes = {
 const _donationTypes = {
   'donation_received',
   'donation_confirmed',
+  // DonationUsed: your donation was spent on something (transparency).
+  'donation_used',
 };
 
 // CounselingBookingRequested/Confirmed/Cancelled/Reassigned/Reminder — all

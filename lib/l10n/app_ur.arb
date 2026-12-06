@@ -1265,5 +1265,9 @@
   "guideWorshipNote": "عبادت (فجر، نماز، دعا) پر ستارے نہیں ملتے، اس کا اجر اللہ کے پاس ہے۔ عبادت والے چیلنج کا صرف بیج ملتا ہے جو صرف آپ دیکھتے ہیں۔",
   "profileBioLabel": "میرے بارے میں",
   "profileBioHint": "اپنی پروفائل کے لیے اپنے بارے میں چند سطریں",
-  "profileBioSave": "محفوظ کریں"
+  "profileBioSave": "محفوظ کریں",
+  "donationUsedPercent": "{percent}% استعمال ہوا",
+  "donationNotUsedYet": "ابھی استعمال نہیں ہوا۔ استعمال ہونے پر آپ کو اطلاع ملے گی۔",
+  "donationReceipt": "رسید",
+  "donationTransparencyLink": "عطیات کہاں جاتے ہیں"
 }

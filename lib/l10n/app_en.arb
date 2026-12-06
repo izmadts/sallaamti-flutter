@@ -1353,5 +1353,10 @@
   "guideWorshipNote": "Worship (Fajr, prayers, duas) earns no stars: its reward is with Allah. Worship challenges give a badge that only you see.",
   "profileBioLabel": "About me",
   "profileBioHint": "A few lines about yourself for your profile",
-  "profileBioSave": "Save"
+  "profileBioSave": "Save",
+  "donationUsedPercent": "{percent}% used",
+  "@donationUsedPercent": {"placeholders": {"percent": {"type": "int"}}},
+  "donationNotUsedYet": "Not used yet. You will get a notification when it is.",
+  "donationReceipt": "Receipt",
+  "donationTransparencyLink": "Where donations go"
 }

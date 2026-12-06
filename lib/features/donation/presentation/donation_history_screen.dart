@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
@@ -130,9 +131,44 @@ class _DonationHistoryScreenState extends ConsumerState<DonationHistoryScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(donation.donationNumber, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
-                if ((donation.purpose ?? '').isNotEmpty) ...[
+                if ((donation.fund ?? donation.purpose ?? '').isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(donationPurposeLabel(l10n, donation.purpose), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(donation.fund ?? donationPurposeLabel(l10n, donation.purpose), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ],
+                // Where it was used, with receipts (donation transparency).
+                if (donation.paymentStatus == 'confirmed') ...[
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(value: donation.usedPercent / 100, minHeight: 7, backgroundColor: Colors.grey.shade200, color: const Color(0xFF0D6B6B)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(l10n.donationUsedPercent(donation.usedPercent), style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                  ]),
+                  if (donation.uses.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(l10n.donationNotUsedYet, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    )
+                  else
+                    for (final u in donation.uses)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(children: [
+                          Expanded(child: Text('${u.date ?? ''} · ${u.title}', style: const TextStyle(fontSize: 13))),
+                          Text('PKR ${u.amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          if (u.receiptUrl != null)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: l10n.donationReceipt,
+                              icon: const Icon(Icons.receipt_long, size: 18),
+                              onPressed: () => launchUrl(Uri.parse(u.receiptUrl!), mode: LaunchMode.externalApplication),
+                            ),
+                        ]),
+                      ),
                 ],
                 if ((donation.message ?? '').isNotEmpty) ...[
                   const SizedBox(height: 6),

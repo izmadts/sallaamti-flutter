@@ -26,6 +26,8 @@ String donationPurposeLabel(AppLocalizations l10n, String? value) => {
       'nikah_fund': l10n.donationPurposeNikahFund,
     }[value] ?? (value ?? '');
 
+const _legacyPurposes = {'general', 'quran_education', 'orphan_support', 'nikah_fund'};
+
 class DonationScreen extends ConsumerStatefulWidget {
   const DonationScreen({super.key});
 
@@ -292,7 +294,12 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
           DropdownButtonFormField<String>(
             initialValue: _purpose,
             decoration: InputDecoration(labelText: l10n.purposeLabel),
-            items: meta.purposes.map((p) => DropdownMenuItem(value: p.value, child: Text(donationPurposeLabel(l10n, p.value)))).toList(),
+            items: meta.purposes
+                .map((p) => DropdownMenuItem(
+                      value: p.value,
+                      child: Text(_legacyPurposes.contains(p.value) ? donationPurposeLabel(l10n, p.value) : p.label),
+                    ))
+                .toList(),
             onChanged: (v) => setState(() => _purpose = v),
           ),
           const SizedBox(height: 16),

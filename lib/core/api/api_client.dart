@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../config/app_config.dart';
 import '../storage/secure_store.dart';
@@ -48,9 +49,22 @@ class ApiClient {
         if (locale != null) {
           options.headers['X-Locale'] = locale;
         }
+        // Lets the server send newer data only to builds that can read it.
+        options.headers['X-App-Build'] = await _appBuild();
         handler.next(options);
       },
     ));
+  }
+
+  static String? _build;
+  static Future<String> _appBuild() async {
+    if (_build != null) return _build!;
+    try {
+      _build = (await PackageInfo.fromPlatform()).buildNumber;
+    } catch (_) {
+      _build = '0';
+    }
+    return _build!;
   }
 
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) =>

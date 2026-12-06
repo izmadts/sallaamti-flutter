@@ -50,11 +50,30 @@ class DonationMeta {
       );
 }
 
+// Where a donation was used (donation transparency).
+class DonationUse {
+  final num amount;
+  final String? date;
+  final String title;
+  final String? receiptUrl;
+  DonationUse({required this.amount, this.date, required this.title, this.receiptUrl});
+
+  factory DonationUse.fromJson(Map<String, dynamic> j) => DonationUse(
+        amount: num.tryParse('${j['amount']}') ?? 0,
+        date: j['date'] as String?,
+        title: j['title']?.toString() ?? '',
+        receiptUrl: j['receipt_url'] as String?,
+      );
+}
+
 class DonationInfo {
   final int id;
   final String donationNumber;
   final num amount;
   final String? purpose;
+  final String? fund;
+  final int usedPercent;
+  final List<DonationUse> uses;
   final String? message;
   final String? paymentMethod;
   final String paymentStatus;
@@ -67,6 +86,9 @@ class DonationInfo {
     required this.donationNumber,
     required this.amount,
     this.purpose,
+    this.fund,
+    this.usedPercent = 0,
+    this.uses = const [],
     this.message,
     this.paymentMethod,
     required this.paymentStatus,
@@ -80,6 +102,11 @@ class DonationInfo {
         donationNumber: json['donation_number'] as String,
         amount: num.tryParse(json['amount'].toString()) ?? 0,
         purpose: json['purpose'] as String?,
+        fund: json['fund'] as String?,
+        usedPercent: (json['uses'] is Map ? ((json['uses'] as Map)['percent'] as num?)?.toInt() : null) ?? 0,
+        uses: json['uses'] is Map && (json['uses'] as Map)['items'] is List
+            ? ((json['uses'] as Map)['items'] as List).map((e) => DonationUse.fromJson(Map<String, dynamic>.from(e as Map))).toList()
+            : const [],
         message: json['message'] as String?,
         paymentMethod: json['payment_method'] as String?,
         paymentStatus: json['payment_status'] as String,
