@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/html_text.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/qa_repository.dart';
 import '../domain/question.dart';
@@ -198,7 +199,11 @@ class _QuestionList extends StatelessWidget {
                         ),
                         if (expanded && q.isAnswered) ...[
                           const SizedBox(height: 10),
-                          Text(q.answer ?? '', style: const TextStyle(height: 1.4)),
+                          // Formatted answer (headings, bold, lists) when the server sends it.
+                          if ((q.answerHtml ?? '').isNotEmpty)
+                            HtmlText(html: q.answerHtml!, baseStyle: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black87))
+                          else
+                            Text(q.answer ?? '', style: const TextStyle(height: 1.4)),
                         ],
                       ],
                     ),
