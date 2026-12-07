@@ -1359,5 +1359,6 @@
   "donationNotUsedYet": "Not used yet. You will get a notification when it is.",
   "donationReceipt": "Receipt",
   "donationTransparencyLink": "Where donations go",
-  "wallReactAmeen": "Ameen"
+  "wallReactAmeen": "Ameen",
+  "challengeCalendarLegend": "✓ ticked · ✗ missed · ring: today"
 }

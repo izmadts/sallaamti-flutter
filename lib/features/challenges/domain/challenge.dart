@@ -21,7 +21,16 @@ class ChallengeWindow {
       );
 }
 
+// One day of the challenge by its real date: done, missed, today, today_done.
+class ChallengeDay {
+  final String date;
+  final String state;
+  const ChallengeDay(this.date, this.state);
+}
+
 class ChallengeMe {
+  // Each day from joining to today (detail screen only; empty in lists).
+  final List<ChallengeDay> calendar;
   final bool joined;
   final int daysDone;
   final int currentStreak;
@@ -30,6 +39,7 @@ class ChallengeMe {
   final bool completed;
 
   const ChallengeMe({
+    this.calendar = const [],
     required this.joined,
     required this.daysDone,
     required this.currentStreak,
@@ -45,6 +55,9 @@ class ChallengeMe {
         bestStreak: _i(j['best_streak']),
         checkedInToday: j['checked_in_today'] == true,
         completed: j['completed'] == true,
+        calendar: j['calendar'] is List
+            ? (j['calendar'] as List).map((e) => ChallengeDay('${(e as Map)['date']}', '${e['state']}')).toList()
+            : const [],
       );
 }
 

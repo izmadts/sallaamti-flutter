@@ -192,18 +192,52 @@ class _Progress extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF065F46)),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 5,
-            runSpacing: 5,
-            children: List.generate(
-              c.targetDays,
-              (i) => Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: i < c.me.daysDone ? kChallengeGold : Colors.grey.shade300),
-              ),
+          // Total days towards the target (they need not be in a row).
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: c.targetDays == 0 ? 0 : (c.me.daysDone / c.targetDays).clamp(0.0, 1.0),
+              minHeight: 8,
+              color: kChallengeGold,
+              backgroundColor: const Color(0xFFD1FAE5),
             ),
           ),
+          // Each day by its real date (owner, 7 Dec 2026): a missed day stays
+          // missed; the dots used to fill by count.
+          if (c.me.calendar.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                for (final d in c.me.calendar)
+                  Tooltip(
+                    message: d.date,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: d.state.startsWith('today') && d.state != 'today_done'
+                            ? Colors.white
+                            : (d.state == 'missed' ? const Color(0xFFFEE2E2) : kChallengeGold),
+                        border: Border.all(
+                          color: d.state.startsWith('today') ? const Color(0xFF065F46) : Colors.grey.shade300,
+                          width: d.state.startsWith('today') ? 2 : 1,
+                        ),
+                      ),
+                      child: Text(
+                        d.state == 'missed' ? '✗' : (d.state == 'today' ? '' : '✓'),
+                        style: TextStyle(fontSize: 11, color: d.state == 'missed' ? Colors.red.shade600 : const Color(0xFF1F2A1F)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(l10n.challengeCalendarLegend, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+          ],
           if (c.me.completed) ...[
             const SizedBox(height: 8),
             Text(l10n.challengeCompleted, style: const TextStyle(color: Color(0xFF8A6D1C), fontWeight: FontWeight.w700)),
