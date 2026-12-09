@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -8,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/html_text.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/state/auth_controller.dart';
@@ -190,7 +190,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
             Row(
               children: [
                 if (post.author != null) ...[
-                  AuthedAvatar(url: post.author!.avatar, radius: 14),
+                  LevelAvatar.member(url: post.author!.avatar, level: post.author!.level, radius: 14),
                   const SizedBox(width: 8),
                   Text(
                     post.author!.name,

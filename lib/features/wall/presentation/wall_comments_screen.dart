@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/authed_avatar.dart';
 import '../data/wall_repository.dart';
 
 class WallCommentsScreen extends ConsumerStatefulWidget {
@@ -197,8 +197,9 @@ class _CommentTile extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AuthedAvatar(
+        LevelAvatar.member(
           url: comment.author?.avatar,
+          level: comment.author?.level,
           radius: 14,
           backgroundColor: Colors.teal.withValues(alpha: 0.1),
           fallback: Text(comment.author?.name.characters.first ?? '?', style: const TextStyle(fontSize: 11)),

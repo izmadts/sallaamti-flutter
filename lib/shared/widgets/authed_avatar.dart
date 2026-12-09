@@ -27,18 +27,25 @@ class AuthedAvatar extends StatelessWidget {
       return CircleAvatar(radius: radius, backgroundColor: backgroundColor, backgroundImage: NetworkImage(url!));
     }
 
+    // Once the token is in memory (after the first API call) the picture is
+    // built straight away, without a blank frame while a future resolves.
+    final token = SecureStore.cachedToken;
+    if (token != null) return _image(token);
+
     return FutureBuilder<String?>(
       future: SecureStore.readToken(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return CircleAvatar(radius: radius, backgroundColor: backgroundColor, child: fallback);
         }
-        return CircleAvatar(
-          radius: radius,
-          backgroundColor: backgroundColor,
-          backgroundImage: NetworkImage(url!, headers: {'Authorization': 'Bearer ${snapshot.data}'}),
-        );
+        return _image(snapshot.data!);
       },
     );
   }
+
+  Widget _image(String token) => CircleAvatar(
+        radius: radius,
+        backgroundColor: backgroundColor,
+        backgroundImage: NetworkImage(url!, headers: {'Authorization': 'Bearer $token'}),
+      );
 }

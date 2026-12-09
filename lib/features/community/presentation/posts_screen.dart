@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -521,7 +522,7 @@ class PostCard extends StatelessWidget {
                   Row(
                     children: [
                       if (post.author != null) ...[
-                        AuthedAvatar(url: post.author!.avatar, radius: 11),
+                        LevelAvatar.member(url: post.author!.avatar, level: post.author!.level, radius: 11),
                         const SizedBox(width: 7),
                         Flexible(
                           child: Text(

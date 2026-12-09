@@ -12,12 +12,51 @@ class SecureStore {
   static const _localeKey = 'locale_code';
   static const _seenLevelKey = 'journey_seen_level';
 
-  static Future<void> saveToken(String token) => _storage.write(key: _tokenKey, value: token);
-  static Future<String?> readToken() => _storage.read(key: _tokenKey);
-  static Future<void> clearToken() => _storage.delete(key: _tokenKey);
+  // Token and language are read on every API request and by every signed-in
+  // picture. A secure-storage read goes through the Android keystore each
+  // time, so they are kept in memory after the first read. Every write and
+  // delete goes through here, so the copy is never stale.
+  static String? _token;
+  static bool _tokenLoaded = false;
+  static String? _locale;
+  static bool _localeLoaded = false;
 
-  static Future<void> saveLocale(String code) => _storage.write(key: _localeKey, value: code);
-  static Future<String?> readLocale() => _storage.read(key: _localeKey);
+  /// The token if it has been read already; null before that or when signed out.
+  static String? get cachedToken => _token;
+
+  static Future<void> saveToken(String token) async {
+    _token = token;
+    _tokenLoaded = true;
+    await _storage.write(key: _tokenKey, value: token);
+  }
+
+  static Future<String?> readToken() async {
+    if (!_tokenLoaded) {
+      _token = await _storage.read(key: _tokenKey);
+      _tokenLoaded = true;
+    }
+    return _token;
+  }
+
+  static Future<void> clearToken() async {
+    _token = null;
+    _tokenLoaded = true;
+    await _storage.delete(key: _tokenKey);
+  }
+
+  static Future<void> saveLocale(String code) async {
+    _locale = code;
+    _localeLoaded = true;
+    await _storage.write(key: _localeKey, value: code);
+  }
+
+  static Future<String?> readLocale() async {
+    if (!_localeLoaded) {
+      _locale = await _storage.read(key: _localeKey);
+      _localeLoaded = true;
+    }
+    return _locale;
+  }
 
   // Last journey level the member has seen, so the level-up celebration
   // shows once per new level (owner, 2 Dec 2026).

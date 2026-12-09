@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/html_text.dart';
 import '../../../shared/widgets/selectable_linkified_text.dart';
 import '../data/wall_repository.dart';
@@ -219,8 +219,9 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
                   children: [
                     GestureDetector(
                       onTap: _openProfile,
-                      child: AuthedAvatar(
+                      child: LevelAvatar.member(
                       url: _item.author?.avatar,
+                      level: _item.author?.level,
                       radius: 16,
                       backgroundColor: isDua ? const Color(0xFF6D4AAE).withValues(alpha: 0.15) : Colors.teal.withValues(alpha: 0.1),
                       fallback: Text(isDua ? '🤲' : (_item.author?.name.characters.first ?? '?'), style: const TextStyle(fontSize: 13)),

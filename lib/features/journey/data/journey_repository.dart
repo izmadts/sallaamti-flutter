@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/state/locale_controller.dart';
 import '../../auth/state/auth_controller.dart';
 import '../domain/journey.dart';
 
@@ -28,4 +29,10 @@ class JourneyRepository {
 }
 
 final journeyRepositoryProvider = Provider((ref) => JourneyRepository(ref.watch(apiClientProvider)));
-final journeyProvider = FutureProvider.autoDispose<Journey>((ref) => ref.watch(journeyRepositoryProvider).show());
+// Watches the language: the top bar's level picture keeps this alive the whole
+// session, so without it today's verse/hadith stayed in the old language until
+// the app was restarted. The new X-Locale is saved before the state changes.
+final journeyProvider = FutureProvider.autoDispose<Journey>((ref) {
+  ref.watch(localeControllerProvider);
+  return ref.watch(journeyRepositoryProvider).show();
+});

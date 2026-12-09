@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/state/auth_controller.dart';
 import '../data/member_repository.dart';
@@ -147,7 +147,7 @@ class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
                       ),
                       for (final r in _requests)
                         ListTile(
-                          leading: AuthedAvatar(url: r.avatar, radius: 18, fallback: Text(r.name.isEmpty ? '?' : r.name.characters.first)),
+                          leading: LevelAvatar.member(url: r.avatar, level: r.level, radius: 18, fallback: Text(r.name.isEmpty ? '?' : r.name.characters.first)),
                           title: Text(r.name),
                           onTap: () => context.push('/members/${r.id}'),
                           trailing: Wrap(spacing: 6, children: [

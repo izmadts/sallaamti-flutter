@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/state/locale_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/whatsapp_channel_action.dart';
@@ -11,7 +12,10 @@ import '../data/challenges_repository.dart';
 import '../domain/challenge.dart';
 import 'challenges_screen.dart';
 
-final challengeDetailProvider = FutureProvider.autoDispose.family<Challenge, String>((ref, slug) => ref.watch(challengesRepositoryProvider).show(slug));
+final challengeDetailProvider = FutureProvider.autoDispose.family<Challenge, String>((ref, slug) {
+  ref.watch(localeControllerProvider); // refetch in the new language
+  return ref.watch(challengesRepositoryProvider).show(slug);
+});
 
 class ChallengeDetailScreen extends ConsumerStatefulWidget {
   final String slug;

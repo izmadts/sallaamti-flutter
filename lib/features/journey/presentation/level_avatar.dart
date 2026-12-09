@@ -51,58 +51,130 @@ _Tier _tierFor(int level) {
   return tier;
 }
 
-/// The member's own picture with their journey level around it: a slowly
-/// turning ring in the level's colours and a small medal with the level
-/// number. While there is a level the member hasn't opened yet, it pulses
-/// and shows a dot, so they notice something new on their picture.
-/// Falls back to the plain picture until the journey has loaded.
+/// A picture with the member's journey level around it: a ring in the
+/// level's colours and a small medal with the level number.
+///
+/// `LevelAvatar(...)` is the signed-in member's own picture (top bar,
+/// account sheet): the ring turns slowly, and while there is a level they
+/// haven't opened yet it pulses and shows a dot. It falls back to the plain
+/// picture until the journey has loaded.
+///
+/// `LevelAvatar.member(level: ...)` is anyone's picture in a list or feed
+/// (owner, 9 Dec 2026: the level shows on every picture). The level comes
+/// from the API with the author; the frame is still, so a long feed does not
+/// repaint every frame. A null level (hidden by the member, or a staff post)
+/// shows the plain picture.
 class LevelAvatar extends ConsumerStatefulWidget {
   final String? url;
   final double radius;
   final Color? backgroundColor;
   final Widget? fallback;
-  const LevelAvatar({super.key, this.url, required this.radius, this.backgroundColor, this.fallback});
+  final int? level;
+  final bool _isMember;
+
+  const LevelAvatar({super.key, this.url, required this.radius, this.backgroundColor, this.fallback})
+      : level = null,
+        _isMember = false;
+
+  const LevelAvatar.member({super.key, this.url, required this.radius, required this.level, this.backgroundColor, this.fallback})
+      : _isMember = true;
 
   @override
   ConsumerState<LevelAvatar> createState() => _LevelAvatarState();
 }
 
 class _LevelAvatarState extends ConsumerState<LevelAvatar> with TickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  // Created only for the own picture: a member's picture in a feed never animates.
+  AnimationController? _spin;
+  AnimationController? _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget._isMember) {
+      _spin = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+      _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+    }
+  }
 
   @override
   void dispose() {
-    _spin.dispose();
-    _pulse.dispose();
+    _spin?.dispose();
+    _pulse?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final avatar = AuthedAvatar(url: widget.url, radius: widget.radius, backgroundColor: widget.backgroundColor, fallback: widget.fallback);
+
+    if (widget._isMember) {
+      final level = widget.level;
+      if (level == null || level < 1) return avatar;
+      return _LevelFrame(avatar: avatar, level: level, radius: widget.radius);
+    }
+
     final journey = ref.watch(journeyProvider).valueOrNull;
     if (journey == null) return avatar;
 
     final level = journey.level.number;
     final seen = ref.watch(journeySeenLevelProvider).valueOrNull;
     final isNew = seen == null || level > seen;
+    final pulse = _pulse!;
     // Start/stop the "new" pulse after this frame (not while building).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (isNew && !_pulse.isAnimating) {
-        _pulse.repeat(reverse: true);
-      } else if (!isNew && _pulse.isAnimating) {
-        _pulse.stop();
-        _pulse.value = 0;
+      if (isNew && !pulse.isAnimating) {
+        pulse.repeat(reverse: true);
+      } else if (!isNew && pulse.isAnimating) {
+        pulse.stop();
+        pulse.value = 0;
       }
     });
 
+    return _LevelFrame(avatar: avatar, level: level, radius: widget.radius, spin: _spin, pulse: pulse, isNew: isNew);
+  }
+}
+
+/// The ring and medal around a picture. With [spin]/[pulse] it animates;
+/// without them it is drawn once.
+class _LevelFrame extends StatelessWidget {
+  final Widget avatar;
+  final int level;
+  final double radius;
+  final Animation<double>? spin;
+  final Animation<double>? pulse;
+  final bool isNew;
+  const _LevelFrame({required this.avatar, required this.level, required this.radius, this.spin, this.pulse, this.isNew = false});
+
+  @override
+  Widget build(BuildContext context) {
     final tier = _tierFor(level);
-    final r = widget.radius;
+    final r = radius;
     final ringGap = tier.width + 1.5;
     final size = (r + ringGap) * 2;
     final badgeSize = math.max(14.0, r * 0.78);
+
+    Widget ring(double turn, double pulseValue, Widget child) {
+      final glow = (tier.glow ? 0.35 : 0.0) + (isNew ? 0.45 * pulseValue : 0.0);
+      return Transform.scale(
+        scale: isNew ? 1 + 0.06 * pulseValue : 1,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: glow > 0 ? [BoxShadow(color: tier.ring.first.withValues(alpha: glow), blurRadius: 6 + 8 * glow, spreadRadius: 1)] : null,
+          ),
+          child: CustomPaint(
+            painter: _RingPainter(colors: tier.ring, width: tier.width, turn: turn, sparkle: tier.sparkle),
+            child: Center(child: child),
+          ),
+        ),
+      );
+    }
+
+    final animated = spin != null || pulse != null;
 
     return SizedBox(
       width: size + badgeSize * 0.25,
@@ -111,28 +183,15 @@ class _LevelAvatarState extends ConsumerState<LevelAvatar> with TickerProviderSt
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          AnimatedBuilder(
-            animation: Listenable.merge([_spin, _pulse]),
-            builder: (context, child) {
-              final glow = (tier.glow ? 0.35 : 0.0) + (isNew ? 0.45 * _pulse.value : 0.0);
-              return Transform.scale(
-                scale: isNew ? 1 + 0.06 * _pulse.value : 1,
-                child: Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: glow > 0 ? [BoxShadow(color: tier.ring.first.withValues(alpha: glow), blurRadius: 6 + 8 * glow, spreadRadius: 1)] : null,
-                  ),
-                  child: CustomPaint(
-                    painter: _RingPainter(colors: tier.ring, width: tier.width, turn: _spin.value, sparkle: tier.sparkle),
-                    child: Center(child: child),
-                  ),
-                ),
-              );
-            },
-            child: avatar,
-          ),
+          if (animated)
+            AnimatedBuilder(
+              animation: Listenable.merge([?spin, ?pulse]),
+              builder: (context, child) => ring(spin?.value ?? 0, pulse?.value ?? 0, child!),
+              child: avatar,
+            )
+          else
+            // A still frame in its own layer, so scrolling a feed doesn't repaint it.
+            RepaintBoundary(child: ring(0.125, 0, avatar)),
           // The medal: level number (a crown icon at the top levels).
           Positioned(
             right: 0,

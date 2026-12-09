@@ -20,12 +20,15 @@ class WallAuthor {
   final int? id;
   final String name;
   final String? avatar;
-  WallAuthor({this.id, required this.name, this.avatar});
+  // Shown on the picture; null for staff posts or when the member hides it.
+  final int? level;
+  WallAuthor({this.id, required this.name, this.avatar, this.level});
 
   factory WallAuthor.fromJson(Map<String, dynamic> json) => WallAuthor(
         id: _asInt(json['id']),
         name: json['name'] as String,
         avatar: json['avatar'] as String?,
+        level: _asInt(json['level']),
       );
 }
 

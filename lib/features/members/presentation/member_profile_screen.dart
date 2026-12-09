@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -140,11 +141,14 @@ class _MemberProfileScreenState extends ConsumerState<MemberProfileScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 4)),
-              child: AuthedAvatar(url: p.avatar, radius: 44, fallback: Text(p.name.isEmpty ? '?' : p.name.characters.first, style: const TextStyle(fontSize: 28))),
-            ),
+            if (p.levelNumber != null)
+              LevelAvatar.member(url: p.avatar, level: p.levelNumber, radius: 44, fallback: Text(p.name.isEmpty ? '?' : p.name.characters.first, style: const TextStyle(fontSize: 28)))
+            else
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 4)),
+                child: AuthedAvatar(url: p.avatar, radius: 44, fallback: Text(p.name.isEmpty ? '?' : p.name.characters.first, style: const TextStyle(fontSize: 28))),
+              ),
             const SizedBox(height: 10),
             Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             if (p.levelNumber != null)

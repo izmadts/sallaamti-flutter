@@ -50,13 +50,16 @@ class CommunityAuthor {
   final int id;
   final String name;
   final String? avatar;
+  // Shown on the picture; null for blog authors or when the member hides it.
+  final int? level;
 
-  CommunityAuthor({required this.id, required this.name, this.avatar});
+  CommunityAuthor({required this.id, required this.name, this.avatar, this.level});
 
   factory CommunityAuthor.fromJson(Map<String, dynamic> json) => CommunityAuthor(
         id: _asInt(json['id']) ?? 0,
         name: json['name'] as String? ?? '',
         avatar: json['avatar'] as String?,
+        level: _asInt(json['level']),
       );
 }
 

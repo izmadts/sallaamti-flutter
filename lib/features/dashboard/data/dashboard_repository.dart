@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/state/locale_controller.dart';
 import '../../auth/state/auth_controller.dart';
 
 class DashboardMeta {
@@ -24,6 +25,7 @@ class DashboardMeta {
 // can't just read DashboardScreen's local state) — one fetch, cached by
 // Riverpod, instead of every consumer hitting /dashboard separately.
 final dashboardMetaProvider = FutureProvider<DashboardMeta>((ref) async {
+  ref.watch(localeControllerProvider); // refetch in the new language
   final client = ref.read(apiClientProvider);
   final data = await client.get('/dashboard');
 

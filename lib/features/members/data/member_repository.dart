@@ -14,9 +14,11 @@ class MemberCard {
   final int id;
   final String name;
   final String? avatar;
-  const MemberCard({required this.id, required this.name, this.avatar});
+  final int? level; // shown on the picture; null when the member hides it
+  const MemberCard({required this.id, required this.name, this.avatar, this.level});
 
-  factory MemberCard.fromJson(Map<String, dynamic> j) => MemberCard(id: _i(j['id']), name: j['name']?.toString() ?? '', avatar: j['avatar'] as String?);
+  factory MemberCard.fromJson(Map<String, dynamic> j) =>
+      MemberCard(id: _i(j['id']), name: j['name']?.toString() ?? '', avatar: j['avatar'] as String?, level: j['level'] == null ? null : _i(j['level']));
 }
 
 class MemberBadge {

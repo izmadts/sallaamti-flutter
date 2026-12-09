@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/state/locale_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../data/challenges_repository.dart';
@@ -12,7 +13,10 @@ const kChallengeEmerald = Color(0xFF022C22);
 const kChallengeGold = Color(0xFFD4A017);
 const kChallengeCream = Color(0xFFFDF6E3);
 
-final challengesListProvider = FutureProvider.autoDispose<List<Challenge>>((ref) => ref.watch(challengesRepositoryProvider).index());
+final challengesListProvider = FutureProvider.autoDispose<List<Challenge>>((ref) {
+  ref.watch(localeControllerProvider); // refetch in the new language
+  return ref.watch(challengesRepositoryProvider).index();
+});
 
 // Trends & Challenges tab (owner, 2 Dec 2026): the live challenges, each with
 // community totals and the member's own progress at a glance.

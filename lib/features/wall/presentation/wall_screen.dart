@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/widgets/authed_avatar.dart';
 import '../../auth/state/auth_controller.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -214,7 +214,7 @@ class _WallScreenState extends ConsumerState<WallScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                AuthedAvatar(url: me?.avatarUrl, radius: 18, fallback: const Icon(Icons.person, size: 18)),
+                LevelAvatar(url: me?.avatarUrl, radius: 18, fallback: const Icon(Icons.person, size: 18)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(
