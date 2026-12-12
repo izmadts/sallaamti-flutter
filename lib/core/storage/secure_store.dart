@@ -11,6 +11,9 @@ class SecureStore {
   static const _tokenKey = 'auth_token';
   static const _localeKey = 'locale_code';
   static const _seenLevelKey = 'journey_seen_level';
+  // Set only while a parent is inside a son/daughter account: the parent's
+  // own token, put back by "switch back" (see AuthController.switchToChild).
+  static const _guardianTokenKey = 'guardian_auth_token';
 
   // Token and language are read on every API request and by every signed-in
   // picture. A secure-storage read goes through the Android keystore each
@@ -43,6 +46,12 @@ class SecureStore {
     _tokenLoaded = true;
     await _storage.delete(key: _tokenKey);
   }
+
+  static Future<void> saveGuardianToken(String token) => _storage.write(key: _guardianTokenKey, value: token);
+
+  static Future<String?> readGuardianToken() => _storage.read(key: _guardianTokenKey);
+
+  static Future<void> clearGuardianToken() => _storage.delete(key: _guardianTokenKey);
 
   static Future<void> saveLocale(String code) async {
     _locale = code;

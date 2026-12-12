@@ -12,6 +12,7 @@ import 'core/state/locale_controller.dart';
 import 'core/theme/module_themes.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'shared/widgets/app_bottom_nav.dart';
+import 'shared/widgets/child_mode_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,7 +77,11 @@ class SallaamtiApp extends ConsumerWidget {
             OverlayEntry(
               builder: (context) => Scaffold(
                 body: child,
-                bottomNavigationBar: const AppBottomNav(),
+                // The son/daughter "switch back" banner rides on top of the nav.
+                bottomNavigationBar: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [ChildModeBanner(), AppBottomNav()],
+                ),
               ),
             ),
           ],

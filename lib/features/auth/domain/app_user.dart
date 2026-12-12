@@ -24,6 +24,11 @@ class AppUser {
   // "Silent" mode, not "off" — see the backend's notification_sound_enabled
   // migration comment. True (sound on) by default.
   final bool notificationSoundEnabled;
+  // Set on a son/daughter account: the parent who manages it (12 Dec 2026).
+  final String? guardianName;
+  final int childrenCount;
+
+  bool get isChildAccount => guardianName != null;
 
   AppUser({
     required this.id,
@@ -41,6 +46,8 @@ class AppUser {
     this.hasRealPassword = true,
     this.canWritePosts = false,
     this.notificationSoundEnabled = true,
+    this.guardianName,
+    this.childrenCount = 0,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -59,6 +66,8 @@ class AppUser {
         hasRealPassword: json['has_real_password'] as bool? ?? true,
         canWritePosts: json['can_write_posts'] as bool? ?? false,
         notificationSoundEnabled: json['notification_sound_enabled'] as bool? ?? true,
+        guardianName: (json['guardian'] as Map?)?['name'] as String?,
+        childrenCount: (json['children_count'] as num?)?.toInt() ?? 0,
       );
 
   AppUser copyWith({bool? mustChangePassword, bool? hasRealPassword, bool? notificationSoundEnabled}) => AppUser(
@@ -77,5 +86,7 @@ class AppUser {
         hasRealPassword: hasRealPassword ?? this.hasRealPassword,
         canWritePosts: canWritePosts,
         notificationSoundEnabled: notificationSoundEnabled ?? this.notificationSoundEnabled,
+        guardianName: guardianName,
+        childrenCount: childrenCount,
       );
 }

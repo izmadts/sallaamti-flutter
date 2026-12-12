@@ -24,6 +24,7 @@ import '../../features/nikah/presentation/nikah_counselor_picker_screen.dart';
 import '../../features/nikah/presentation/nikah_hire_package_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/profile/presentation/change_password_screen.dart';
+import '../../features/family/presentation/family_screen.dart';
 import '../../features/nikah/presentation/nikah_home_screen.dart';
 import '../../features/nikah/presentation/nikah_interests_screen.dart';
 import '../../features/nikah/presentation/nikah_matchmaking_screen.dart';
@@ -170,6 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => FaqScreen(module: state.pathParameters['module']!),
       ),
       GoRoute(path: '/nikah', builder: (context, state) => const NikahHomeScreen()),
+      GoRoute(path: '/family', builder: (context, state) => const FamilyScreen()),
       GoRoute(path: '/volunteer', builder: (context, state) => const VolunteerScreen()),
       GoRoute(path: '/donate', builder: (context, state) => const DonationScreen()),
       GoRoute(

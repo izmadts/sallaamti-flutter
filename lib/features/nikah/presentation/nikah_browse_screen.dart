@@ -43,9 +43,14 @@ class NikahBrowseRestriction {
     this.actionLabel,
     this.actionRoute,
     this.daysRemaining,
+    this.showFamilyLink = false,
   });
 
-  factory NikahBrowseRestriction.noProfile(BuildContext context) {
+  // "Making this profile for your son or daughter?" link, under the create
+  // button, for a parent's own account only.
+  final bool showFamilyLink;
+
+  factory NikahBrowseRestriction.noProfile(BuildContext context, {bool showFamilyLink = false}) {
     final l10n = AppLocalizations.of(context)!;
     return NikahBrowseRestriction(
       bannerTitle: l10n.nikahBrowseTeaserTitle,
@@ -53,6 +58,7 @@ class NikahBrowseRestriction {
       dialogMessage: l10n.nikahCreateProfileDialogMessage,
       actionLabel: l10n.nikahCreateProfile,
       actionRoute: '/nikah/wizard/step1',
+      showFamilyLink: showFamilyLink,
     );
   }
 
@@ -410,6 +416,15 @@ class _RestrictedBrowseHeader extends StatelessWidget {
               restriction.dialogTitle,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+          if (restriction.showFamilyLink)
+            TextButton(
+              onPressed: () => context.push('/family'),
+              child: Text(
+                '👨‍👩‍👧 ${l10n.familyMakingForChildLink}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: Colors.white),
+              ),
             ),
           const SizedBox(height: 10),
           Row(

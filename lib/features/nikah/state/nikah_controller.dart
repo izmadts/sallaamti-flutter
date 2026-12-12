@@ -27,7 +27,12 @@ class NikahState {
 // independently re-fetching — every wizard screen calls save() and reads
 // the refreshed profile back from here afterward.
 final nikahControllerProvider = StateNotifierProvider<NikahController, NikahState>(
-  (ref) => NikahController(ref.watch(nikahRepositoryProvider)),
+  (ref) {
+    // A fresh controller (and profile) when the app switches into / out of
+    // a son/daughter account.
+    ref.watch(authControllerProvider.select((s) => s.user?.id));
+    return NikahController(ref.watch(nikahRepositoryProvider));
+  },
 );
 
 class NikahController extends StateNotifier<NikahState> {

@@ -26,6 +26,8 @@ class DashboardMeta {
 // Riverpod, instead of every consumer hitting /dashboard separately.
 final dashboardMetaProvider = FutureProvider<DashboardMeta>((ref) async {
   ref.watch(localeControllerProvider); // refetch in the new language
+  // Refetch when the app switches into / out of a son/daughter account.
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
   final client = ref.read(apiClientProvider);
   final data = await client.get('/dashboard');
 

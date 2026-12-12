@@ -96,6 +96,16 @@ class AccountSheet extends ConsumerWidget {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DonationHistoryScreen()));
               },
             ),
+            if (!(user?.isChildAccount ?? false) && !ref.watch(authControllerProvider).managingChild)
+              _MenuTile(
+                icon: Icons.family_restroom,
+                label: l10n.familyTitle,
+                color: const Color(0xFFB8455A),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  context.push('/family');
+                },
+              ),
             if (user?.hasNikahProfile ?? false) ...[
               _MenuTile(
                 icon: Icons.favorite_border,

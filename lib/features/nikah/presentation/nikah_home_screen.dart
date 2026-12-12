@@ -7,6 +7,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/first_visit_tour.dart';
+import '../../auth/state/auth_controller.dart';
 import '../data/nikah_hire_repository.dart';
 import '../domain/nikah_profile.dart';
 import '../state/nikah_controller.dart';
@@ -72,7 +73,13 @@ class NikahHomeScreen extends ConsumerWidget {
     // visitor sees real profiles (and the reason to sign up) immediately
     // instead of a bare button. See NikahBrowseRestriction's doc.
     if (state.error == null && state.profile == null) {
-      return NikahBrowseScreen(restriction: NikahBrowseRestriction.noProfile(context));
+      final auth = ref.watch(authControllerProvider);
+      return NikahBrowseScreen(
+        restriction: NikahBrowseRestriction.noProfile(
+          context,
+          showFamilyLink: !auth.managingChild && !(auth.user?.isChildAccount ?? false),
+        ),
+      );
     }
 
     // A profile that exists but isn't payment/verification-complete yet

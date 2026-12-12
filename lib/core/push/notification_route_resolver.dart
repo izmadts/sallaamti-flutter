@@ -91,6 +91,8 @@ const _counselingBookingTypes = {
 // [data] is the FCM push's full data payload (may be empty/absent for an
 // in-app-list tap, which only ever has [url]/[type]).
 String? resolveNotificationRoute({String? url, String? type, Map<String, dynamic> data = const {}}) {
+  // A son/daughter account's notification copied to the parent.
+  if (type == 'child_account') return '/family';
   if (_quranLiveTypes.contains(type)) return '/quran-live/my-class';
   if (_nikahPaymentTypes.contains(type)) return '/nikah/payment';
   if (_nikahMatchmakingTypes.contains(type)) return '/nikah/matchmaking';

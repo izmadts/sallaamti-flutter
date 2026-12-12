@@ -13,12 +13,16 @@ enum AuthStatus { checking, authenticated, unauthenticated }
 class AuthState {
   final AuthStatus status;
   final AppUser? user;
+  // True while a parent is inside a son/daughter account (switched in from
+  // their own account, which "switch back" returns to).
+  final bool managingChild;
 
-  const AuthState({required this.status, this.user});
+  const AuthState({required this.status, this.user, this.managingChild = false});
 
   const AuthState.checking() : this(status: AuthStatus.checking);
   const AuthState.unauthenticated() : this(status: AuthStatus.unauthenticated);
-  const AuthState.authenticated(AppUser user) : this(status: AuthStatus.authenticated, user: user);
+  const AuthState.authenticated(AppUser user, {bool managingChild = false})
+      : this(status: AuthStatus.authenticated, user: user, managingChild: managingChild);
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
@@ -57,13 +61,26 @@ class AuthController extends StateNotifier<AuthState> {
       state = const AuthState.unauthenticated();
       return;
     }
+    final guardianToken = await SecureStore.readGuardianToken();
 
     try {
       final user = await _repository.me();
-      state = AuthState.authenticated(user);
-      _registerPushSafely();
+      if (guardianToken != null) {
+        // Inside a son/daughter account: this phone's push token stays on
+        // the parent's account, so it is not registered again here.
+        state = AuthState.authenticated(user, managingChild: true);
+      } else {
+        state = AuthState.authenticated(user);
+        _registerPushSafely();
+      }
     } on ApiException {
       await SecureStore.clearToken();
+      if (guardianToken != null) {
+        // The child's token stopped working: go back to the parent.
+        await SecureStore.clearGuardianToken();
+        await SecureStore.saveToken(guardianToken);
+        return _restoreSession();
+      }
       state = const AuthState.unauthenticated();
     }
   }
@@ -114,7 +131,7 @@ class AuthController extends StateNotifier<AuthState> {
   // authControllerProvider reflect the change immediately — no re-login
   // needed just because the avatar or module visibility changed.
   void setUser(AppUser user) {
-    state = AuthState.authenticated(user);
+    state = AuthState.authenticated(user, managingChild: state.managingChild);
   }
 
   /// Re-reads the signed-in user from the API, e.g. after the Nikah wizard
@@ -125,7 +142,39 @@ class AuthController extends StateNotifier<AuthState> {
     } catch (_) {}
   }
 
+  /// "Make a profile for my son/daughter": switches this app into one of
+  /// the parent's child accounts. The parent's own token is kept on the
+  /// phone and put back by [switchBack]; the backend never hands a child
+  /// a token for the parent.
+  Future<void> switchToChild(int childId) async {
+    if (state.managingChild) await switchBack();
+    final parentToken = await SecureStore.readToken();
+    final result = await _repository.switchToChild(childId);
+    if (parentToken != null) await SecureStore.saveGuardianToken(parentToken);
+    await SecureStore.saveToken(result.token);
+    state = AuthState.authenticated(result.user, managingChild: true);
+  }
+
+  /// Leaves the son/daughter account and returns to the parent's own.
+  Future<void> switchBack() async {
+    final parentToken = await SecureStore.readGuardianToken();
+    if (parentToken == null) return;
+    try {
+      await _repository.logout(); // revokes the child token
+    } catch (_) {}
+    await SecureStore.saveToken(parentToken);
+    await SecureStore.clearGuardianToken();
+    try {
+      state = AuthState.authenticated(await _repository.me());
+    } on ApiException {
+      await SecureStore.clearToken();
+      state = const AuthState.unauthenticated();
+    }
+  }
+
   Future<void> logout() async {
+    // Logging out inside a son/daughter account logs the parent out too.
+    if (state.managingChild) await switchBack();
     // Best-effort, and must happen before the token is cleared below — the
     // unregister call needs to still be authenticated to reach this device's
     // own device-token row.

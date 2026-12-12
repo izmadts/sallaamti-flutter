@@ -102,6 +102,12 @@ class AuthRepository {
 
   Future<void> logout() => _client.post('/auth/logout');
 
+  /// A token for one of this parent's son/daughter accounts.
+  Future<AuthResult> switchToChild(int childId) async {
+    final data = await _client.post('/family/children/$childId/switch');
+    return AuthResult.fromJson(data);
+  }
+
   Future<AppUser> me() async {
     final data = await _client.get('/auth/me');
     return AppUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
+import '../storage/secure_store.dart';
 import '../api/api_exception.dart';
 import '../router/app_router.dart';
 import 'notification_route_resolver.dart';
@@ -171,6 +172,9 @@ class PushNotificationService {
   }
 
   Future<void> _sendToken(String token) async {
+    // Inside a son/daughter account the request would carry the child's
+    // token and move this phone's pushes off the parent's account.
+    if (await SecureStore.readGuardianToken() != null) return;
     try {
       await _client.post('/device-token', data: {
         'token': token,
