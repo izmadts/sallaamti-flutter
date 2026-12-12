@@ -11,33 +11,12 @@ import '../data/nikah_hire_repository.dart';
 import '../domain/nikah_profile.dart';
 import '../state/nikah_controller.dart';
 import 'nikah_browse_screen.dart';
-import 'wizard/nikah_step1_screen.dart' show needsFamilyDetailsStatuses;
 
-// "Continue Setup" used to always jump to step2 — fine for a profile with
-// nothing filled in yet, but a counselor-created profile reaching mobile
-// for the first time usually already has steps 1-3 done (the counselor's
-// web wizard requires most of it) and is missing only CNIC/photo (step4,
-// the one thing isComplete actually checks). Landing on step2 showed
-// already-filled fields and left the real gap three screens away with no
-// indication it was even there — exactly the kind of dead-end a less
-// tech-savvy member has no way to work out on their own. Checks each
-// step's own required fields in order instead of assuming step2.
+// "Continue Setup" opens the first wizard step that still misses a
+// required field (NikahProfile.incompleteSteps), or Review when none does.
 String _nextIncompleteStepRoute(NikahProfile profile) {
-  final needsFamilyDetails = needsFamilyDetailsStatuses.contains(profile.maritalStatus);
-  if ((profile.height ?? '').isEmpty ||
-      (profile.guardianName ?? '').isEmpty ||
-      (profile.guardianContact ?? '').isEmpty ||
-      (needsFamilyDetails && profile.hasChildren == null) ||
-      (needsFamilyDetails && (profile.livingSituation ?? '').isEmpty)) {
-    return '/nikah/wizard/step1';
-  }
-  if ((profile.sect ?? '').isEmpty || (profile.education ?? '').isEmpty || (profile.profession ?? '').isEmpty) {
-    return '/nikah/wizard/step2';
-  }
-  if ((profile.expectations ?? '').isEmpty) {
-    return '/nikah/wizard/step3';
-  }
-  return '/nikah/wizard/step4';
+  final missing = profile.incompleteSteps;
+  return missing.isEmpty ? '/nikah/wizard/review' : '/nikah/wizard/step${missing.first}';
 }
 
 // Shown once (per device, see FirstVisitTour) the first time a member
@@ -104,7 +83,7 @@ class NikahHomeScreen extends ConsumerWidget {
     // (_ProfileStatusView below), not a background banner over browsing.
     if (state.error == null &&
         state.profile != null &&
-        state.profile!.isComplete &&
+        state.profile!.isSetupDone &&
         !state.profile!.isPausedForNonPayment) {
       final restriction = _restrictionFor(context, state.profile!);
       if (restriction != null) {
@@ -184,7 +163,7 @@ class _ProfileStatusView extends StatelessWidget {
       return _PausedForNonPaymentCard(profile: profile);
     }
 
-    if (!profile.isComplete) {
+    if (!profile.isSetupDone) {
       return _StatusCard(
         emoji: '📝',
         title: l10n.nikahFinishProfileTitle,

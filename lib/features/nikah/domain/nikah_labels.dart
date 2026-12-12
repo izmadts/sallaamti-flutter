@@ -8,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 String maritalStatusLabel(AppLocalizations l10n, String? value) => {
       'never_married': l10n.maritalStatusNeverMarried,
       'divorced': l10n.maritalStatusDivorced,
+      'khula': l10n.maritalStatusKhula,
       'widowed': l10n.maritalStatusWidowed,
       'separated': l10n.maritalStatusSeparated,
       'married': l10n.maritalStatusMarried,
@@ -19,10 +20,32 @@ String maritalStatusLabel(AppLocalizations l10n, String? value) => {
 Map<String, String> maritalStatusOptions(AppLocalizations l10n) => {
       'never_married': l10n.maritalStatusNeverMarried,
       'divorced': l10n.maritalStatusDivorced,
+      'khula': l10n.maritalStatusKhula,
       'widowed': l10n.maritalStatusWidowed,
-      'married': l10n.maritalStatusMarried,
       'separated': l10n.maritalStatusSeparated,
+      'married': l10n.maritalStatusMarried,
     };
+
+/// The stored marital_status values, same order as NikahOptions on the backend.
+const maritalStatusValues = ['never_married', 'divorced', 'khula', 'widowed', 'separated', 'married'];
+
+/// Stored value for "no preference" in pref_sect / pref_marital_status.
+const prefAny = 'Any';
+
+/// "5'9\"" -> "5 ft 9 in" / "5 فٹ 9 انچ". Anything else (an "Other"
+/// height typed by hand) is shown as it was typed.
+String heightLabel(AppLocalizations l10n, String? value) {
+  if (value == null || value.isEmpty) return '';
+  final m = RegExp(r'''^(\d+)'(\d+)"$''').firstMatch(value.trim());
+  if (m == null) return value;
+  return l10n.heightFeetInches(m.group(1)!, m.group(2)!);
+}
+
+/// A stored preference list ("Sunni,Deobandi" / "Any") shown with labels.
+String prefListLabel(AppLocalizations l10n, List<String> values, bool any, String Function(String) label) {
+  if (any) return l10n.anyOptionLabel;
+  return values.map(label).join('، ');
+}
 
 Map<String, String> livingSituationOptions(AppLocalizations l10n) => {
       'alone': l10n.nikahLivingAlone,
@@ -41,7 +64,7 @@ Map<String, String> livingSituationOptions(AppLocalizations l10n) => {
 const guardianRelationValues = ['Self', 'Father', 'Mother', 'Brother', 'Sister', 'Uncle', 'Aunt', 'Grandfather', 'Grandmother', 'Other'];
 
 String guardianRelationLabel(AppLocalizations l10n, String value) => {
-      'Self': l10n.guardianRelationSelf,
+      'Self': l10n.guardianRelationSelfLong,
       'Father': l10n.guardianRelationFather,
       'Mother': l10n.guardianRelationMother,
       'Brother': l10n.guardianRelationBrother,
@@ -72,6 +95,8 @@ String educationLabel(AppLocalizations l10n, String value) => {
       'MPhil / MS': l10n.educationMphil,
       'PhD': l10n.educationPhd,
       'Madrassah / Islamic Education': l10n.educationMadrassah,
+      'N/A': l10n.educationNotApplicable,
+      'Other': l10n.otherLabel,
     }[value] ?? value;
 
 Map<String, String> prayerOptions(AppLocalizations l10n) => {

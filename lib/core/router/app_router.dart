@@ -37,6 +37,7 @@ import '../../features/nikah/presentation/wizard/nikah_step1_screen.dart';
 import '../../features/nikah/presentation/wizard/nikah_step2_screen.dart';
 import '../../features/nikah/presentation/wizard/nikah_step3_screen.dart';
 import '../../features/nikah/presentation/wizard/nikah_step4_screen.dart';
+import '../../features/nikah/presentation/wizard/nikah_step5_screen.dart';
 import '../../features/community/data/community_repository.dart';
 import '../../features/community/presentation/community_hub_screen.dart';
 import '../../features/community/presentation/post_compose_screen.dart';
@@ -294,6 +295,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/nikah/wizard/step2', builder: (context, state) => const NikahStep2Screen()),
       GoRoute(path: '/nikah/wizard/step3', builder: (context, state) => const NikahStep3Screen()),
       GoRoute(path: '/nikah/wizard/step4', builder: (context, state) => const NikahStep4Screen()),
+      GoRoute(path: '/nikah/wizard/step5', builder: (context, state) => const NikahStep5Screen()),
       GoRoute(path: '/nikah/wizard/review', builder: (context, state) => const NikahReviewScreen()),
       GoRoute(path: '/nikah/payment', builder: (context, state) => const NikahPaymentScreen()),
       GoRoute(path: '/nikah/browse', builder: (context, state) => const NikahBrowseScreen()),

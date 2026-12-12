@@ -8,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/nikah_avatar.dart';
 import '../../../shared/widgets/trust_badges.dart';
 import '../data/nikah_repository.dart';
+import '../domain/nikah_labels.dart';
 import '../state/nikah_controller.dart';
 
 Map<String, String> _reportReasons(AppLocalizations l10n) => {
@@ -18,16 +19,6 @@ Map<String, String> _reportReasons(AppLocalizations l10n) => {
       'harassment': l10n.nikahReportReasonHarassment,
       'already_married': l10n.nikahReportReasonAlreadyMarried,
       'other': l10n.nikahReportReasonOther,
-    };
-
-// Marital status used to just be the raw enum value with underscores
-// swapped for spaces (e.g. "never married") — never actually translated.
-Map<String, String> _maritalStatusLabels(AppLocalizations l10n) => {
-      'never_married': l10n.maritalStatusNeverMarried,
-      'divorced': l10n.maritalStatusDivorced,
-      'widowed': l10n.maritalStatusWidowed,
-      'separated': l10n.maritalStatusSeparated,
-      'married': l10n.maritalStatusMarried,
     };
 
 class NikahProfileDetailScreen extends ConsumerStatefulWidget {
@@ -217,8 +208,8 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
             Center(child: TrustBadges(trustBadges: card.trustBadges)),
             const SizedBox(height: 20),
             _section(l10n.nikahBasicInfoTitle, [
-              _row(l10n.maritalStatusLabel, _maritalStatusLabels(l10n)[card.maritalStatus] ?? card.maritalStatus),
-              _row(l10n.heightLabel, card.height),
+              _row(l10n.maritalStatusLabel, maritalStatusLabel(l10n, card.maritalStatus)),
+              _row(l10n.heightLabel, heightLabel(l10n, card.height)),
               _row(l10n.cityLabel, card.country != null ? '${card.city}, ${card.country}' : card.city),
             ]),
             _section(l10n.nikahDeenLifestyleTitle, [
@@ -231,7 +222,6 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
               _row(l10n.educationLabel, card.education),
               _row(l10n.professionLabel, card.profession),
               _row(l10n.familyTypeLabel, card.familyType),
-              _row(l10n.ethnicityLabel, card.ethnicity),
               _row(l10n.languageLabel, card.language),
             ]),
             if ((card.about != null && card.about!.isNotEmpty) || (card.expectations != null && card.expectations!.isNotEmpty))

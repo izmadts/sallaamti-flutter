@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/storage/secure_store.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/press_scale.dart';
 import '../../../shared/widgets/trust_badges.dart';
 import '../../profile/presentation/edit_profile_screen.dart';
 import '../domain/nikah_card.dart';
@@ -392,14 +393,16 @@ class _RestrictedBrowseHeader extends StatelessWidget {
           if (restriction.actionRoute != null)
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => context.push(restriction.actionRoute!),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+              child: PressScale(
+                child: ElevatedButton(
+                  onPressed: () => context.push(restriction.actionRoute!),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: primary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: Text(restriction.actionLabel!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
-                child: Text(restriction.actionLabel!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             )
           else
@@ -519,7 +522,6 @@ class _NikahCardTileState extends State<_NikahCardTile> {
       if (card.profession != null && card.profession!.isNotEmpty) '💼 ${card.profession}',
       if (card.education != null && card.education!.isNotEmpty) '🎓 ${card.education}',
       if (card.sect != null && card.sect!.isNotEmpty) '☪️ ${card.sect}',
-      if (card.ethnicity != null && card.ethnicity!.isNotEmpty) '🌍 ${card.ethnicity}',
     ];
     final isRecentlyActive = card.lastActiveAt != null && DateTime.now().difference(card.lastActiveAt!).inDays < 7;
     final isNew = card.createdAt != null && DateTime.now().difference(card.createdAt!).inDays < 14;

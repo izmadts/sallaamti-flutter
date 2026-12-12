@@ -9,6 +9,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../shared/widgets/error_banner.dart';
 import '../../domain/nikah_labels.dart';
 import '../../state/nikah_controller.dart';
+import 'wizard_nav.dart';
 
 class NikahReviewScreen extends ConsumerStatefulWidget {
   const NikahReviewScreen({super.key});
@@ -72,6 +73,9 @@ class _NikahReviewScreenState extends ConsumerState<NikahReviewScreen> {
     if (profile == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    // Required fields only: the photo is optional, so it no longer blocks
+    // Submit (that was the "go back and finish verification" error).
+    final missing = profile.incompleteSteps;
 
     return Theme(
       data: ModuleThemes.forModule('nikah'),
@@ -100,61 +104,50 @@ class _NikahReviewScreenState extends ConsumerState<NikahReviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _section(l10n.nikahBasicInfoTitle, [
+                    _section(1, l10n.nikahBasicInfoTitle, missing, [
+                      _row(l10n.genderLabel, profile.gender == 'male' ? l10n.genderMale : (profile.gender == 'female' ? l10n.genderFemale : null)),
                       _row(l10n.ageLabel, '${profile.age}'),
-                      _row(l10n.heightLabel, profile.height),
-                      _row(
-                        l10n.maritalStatusLabel,
-                        maritalStatusLabel(l10n, profile.maritalStatus),
-                      ),
-                      _row(
-                        l10n.cityLabel,
-                        '${profile.city}${profile.state != null ? ', ${profile.state}' : ''}',
-                      ),
+                      _row(l10n.heightLabel, heightLabel(l10n, profile.height)),
+                      _row(l10n.maritalStatusLabel, maritalStatusLabel(l10n, profile.maritalStatus)),
+                      _row(l10n.cityLabel, '${profile.city}${profile.state != null ? ', ${profile.state}' : ''}'),
                       _row(l10n.addressLabel, profile.address),
                     ]),
-                    _section(l10n.nikahGuardianSectionTitle, [
-                      _row(l10n.nameLabel, profile.guardianName),
-                      _row(l10n.contactLabel, profile.guardianContact),
-                      _row(l10n.relationLabel, profile.guardianRelation != null ? guardianRelationLabel(l10n, profile.guardianRelation!) : null),
-                    ]),
-                    _section(l10n.nikahDeenLifestyleTitle, [
+                    _section(2, l10n.nikahDeenEducationTitle, missing, [
                       _row(l10n.sectLabel, profile.sect != null ? sectLabel(l10n, profile.sect!) : null),
                       _row(l10n.nikahPrayerLabel, profile.prayerFrequency != null ? (prayerOptions(l10n)[profile.prayerFrequency!] ?? profile.prayerFrequency) : null),
                       _row(l10n.educationLabel, profile.education != null ? educationLabel(l10n, profile.education!) : null),
                       _row(l10n.professionLabel, profile.profession),
                     ]),
-                    _section(l10n.aboutLabel, [
+                    _section(3, l10n.nikahFamilyGuardianTitle, missing, [
+                      _row(l10n.nikahGuardianNameLabel, profile.guardianName),
+                      _row(l10n.nikahGuardianPhoneLabel, profile.guardianContact),
+                      _row(l10n.guardianRelationToYouLabel, profile.guardianRelation != null ? guardianRelationLabel(l10n, profile.guardianRelation!) : null),
+                      _row(l10n.casteLabel, profile.caste),
+                      _row(l10n.familyTypeLabel, profile.familyType != null ? familyTypeLabel(l10n, profile.familyType!) : null),
+                      _row(l10n.languageLabel, profile.language),
+                    ]),
+                    _section(4, l10n.nikahAboutPartnerPrefsTitle, missing, [
                       _row(l10n.aboutLabel, profile.about),
                       _row(l10n.lookingForLabel, profile.expectations),
                       _row(
                         l10n.nikahPreferredAgeLabel,
-                        (profile.prefMinAge != null ||
-                                profile.prefMaxAge != null)
+                        (profile.prefMinAge != null || profile.prefMaxAge != null)
                             ? '${profile.prefMinAge ?? '—'} – ${profile.prefMaxAge ?? '—'}'
                             : null,
                       ),
-                      _row(l10n.nikahPreferredCityLabel, profile.prefCity),
-                      _row(l10n.nikahPreferredSectLabel, profile.prefSect),
-                      _row(l10n.nikahPreferredEducationLabel, profile.prefEducation),
+                      _row(l10n.nikahPreferredSectLabel, prefListLabel(l10n, profile.prefSectList, profile.prefSectAny, (v) => sectLabel(l10n, v))),
                       _row(
                         l10n.nikahPreferredMaritalStatusLabel,
-                        profile.prefMaritalStatus != null ? maritalStatusLabel(l10n, profile.prefMaritalStatus!) : null,
+                        prefListLabel(l10n, profile.prefMaritalStatusList, profile.prefMaritalStatusAny, (v) => maritalStatusLabel(l10n, v)),
                       ),
+                      _row(l10n.nikahPreferredCityLabel, profile.prefCity),
+                      _row(l10n.nikahPreferredEducationLabel, profile.prefEducation != null ? educationLabel(l10n, profile.prefEducation!) : null),
                       _row(l10n.nikahPreferredIncomeShortLabel, profile.prefIncome),
                       _row(l10n.nikahOtherPreferencesLabel, profile.prefOther),
                     ]),
-                    _section(l10n.nikahVerificationSectionTitle, [
-                      _row(
-                        l10n.cnicNumberLabel,
-                        profile.hasCnicNumber
-                            ? l10n.nikahCnicSavedLabel
-                            : l10n.nikahNotProvidedLabel,
-                      ),
-                      _row(
-                        l10n.photoLabel,
-                        profile.hasPhoto ? l10n.nikahUploadedLabel : l10n.nikahNotAddedLabel,
-                      ),
+                    _section(5, l10n.nikahPhotoVisibilityTitle, missing, [
+                      _row(l10n.cnicNumberLabel, profile.hasCnicNumber ? l10n.nikahCnicSavedLabel : l10n.nikahNotProvidedLabel),
+                      _row(l10n.photoLabel, profile.hasPhoto ? l10n.nikahUploadedLabel : l10n.nikahNotAddedLabel),
                       _row(l10n.visibilityLabel, visibilityLabel(l10n, profile.visibility)),
                     ]),
                   ],
@@ -164,11 +157,11 @@ class _NikahReviewScreenState extends ConsumerState<NikahReviewScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
                 child: Column(
                   children: [
-                    if (!profile.isComplete)
+                    if (missing.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Text(
-                          l10n.nikahFinishVerificationFirst,
+                          l10n.nikahReviewIncompleteMessage(missing.map((n) => _stepTitle(l10n, n)).join('، ')),
                           style: TextStyle(
                             color: Colors.red.shade700,
                             fontSize: 13,
@@ -177,7 +170,7 @@ class _NikahReviewScreenState extends ConsumerState<NikahReviewScreen> {
                         ),
                       ),
                     ElevatedButton(
-                      onPressed: (_busy || !profile.isComplete)
+                      onPressed: (_busy || missing.isNotEmpty)
                           ? null
                           : _submit,
                       child: _busy
@@ -201,19 +194,52 @@ class _NikahReviewScreenState extends ConsumerState<NikahReviewScreen> {
     );
   }
 
-  Widget _section(String title, List<Widget> rows) {
+  String _stepTitle(AppLocalizations l10n, int step) => switch (step) {
+        1 => l10n.nikahBasicInfoTitle,
+        2 => l10n.nikahDeenEducationTitle,
+        3 => l10n.nikahFamilyGuardianTitle,
+        4 => l10n.nikahAboutPartnerPrefsTitle,
+        _ => l10n.nikahPhotoVisibilityTitle,
+      };
+
+  /// One card per wizard step, with an Edit button that opens that step and
+  /// comes back here when it is saved. A step still missing a required
+  /// field gets a red border.
+  Widget _section(int step, String title, List<int> missing, List<Widget> rows) {
+    final l10n = AppLocalizations.of(context)!;
+    final incomplete = missing.contains(step);
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: incomplete ? BorderSide(color: Colors.red.shade400, width: 1.5) : BorderSide.none,
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$step. $title',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      color: incomplete ? Colors.red.shade700 : null,
+                    ),
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () => editWizardStep(context, step),
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: Text(l10n.editSectionButton),
+                  style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             ...rows,
           ],
         ),

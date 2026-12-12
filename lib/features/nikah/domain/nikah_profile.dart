@@ -10,7 +10,6 @@ class NikahProfile {
   final bool? hasChildren;
   final int? childrenCount;
   final String? livingSituation;
-  final bool? openToPolygamy;
   final String? sect;
   final String? caste;
   final String? prayerFrequency;
@@ -23,7 +22,6 @@ class NikahProfile {
   final String? address;
   final String? state;
   final String? country;
-  final String? ethnicity;
   final String? language;
   final String? familyType;
   // Nullable — a counselor can create a profile without these two filled
@@ -66,6 +64,13 @@ class NikahProfile {
   final String? prefMaritalStatus;
   final String? prefIncome;
   final String? prefOther;
+  // Sent to build 67+ (Api\V1\NikahProfileController::profilePayload()):
+  // the multi-select partner preferences as lists, and whether "Any" was
+  // picked. An old free-text pref_sect comes back as a one-item list.
+  final List<String> prefSectList;
+  final List<String> prefMaritalStatusList;
+  final bool prefSectAny;
+  final bool prefMaritalStatusAny;
   final int completenessPercentage;
   final bool canBrowse;
 
@@ -80,7 +85,6 @@ class NikahProfile {
     this.hasChildren,
     this.childrenCount,
     this.livingSituation,
-    this.openToPolygamy,
     this.sect,
     this.caste,
     this.prayerFrequency,
@@ -93,7 +97,6 @@ class NikahProfile {
     this.address,
     this.state,
     this.country,
-    this.ethnicity,
     this.language,
     this.familyType,
     this.guardianName,
@@ -127,6 +130,10 @@ class NikahProfile {
     this.prefMaritalStatus,
     this.prefIncome,
     this.prefOther,
+    this.prefSectList = const [],
+    this.prefMaritalStatusList = const [],
+    this.prefSectAny = false,
+    this.prefMaritalStatusAny = false,
     required this.completenessPercentage,
     required this.canBrowse,
   });
@@ -142,7 +149,6 @@ class NikahProfile {
     hasChildren: json['has_children'] as bool?,
     childrenCount: json['children_count'] as int?,
     livingSituation: json['living_situation'] as String?,
-    openToPolygamy: json['open_to_polygamy'] as bool?,
     sect: json['sect'] as String?,
     caste: json['caste'] as String?,
     prayerFrequency: json['prayer_frequency'] as String?,
@@ -155,7 +161,6 @@ class NikahProfile {
     address: json['address'] as String?,
     state: json['state'] as String?,
     country: json['country'] as String?,
-    ethnicity: json['ethnicity'] as String?,
     language: json['language'] as String?,
     familyType: json['family_type'] as String?,
     guardianName: json['guardian_name'] as String?,
@@ -191,14 +196,54 @@ class NikahProfile {
     prefMaritalStatus: json['pref_marital_status'] as String?,
     prefIncome: json['pref_income'] as String?,
     prefOther: json['pref_other'] as String?,
+    prefSectList: _stringList(json['pref_sect_list']),
+    prefMaritalStatusList: _stringList(json['pref_marital_status_list']),
+    prefSectAny: json['pref_sect_any'] as bool? ?? false,
+    prefMaritalStatusAny: json['pref_marital_status_any'] as bool? ?? false,
     completenessPercentage: json['completeness_percentage'] as int? ?? 0,
     canBrowse: json['can_browse'] as bool? ?? false,
   );
 
-  // CNIC is optional (policy change — payment confirmation is the real
-  // verification signal, not CNIC). Photo is still required, enforced by
-  // the wizard's own step-level validation before reaching review.
-  bool get isComplete => hasPhoto;
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.map((e) => e.toString()).toList() : const [];
+
+  bool get _needsFamilyDetails => const ['divorced', 'khula', 'widowed', 'separated', 'married'].contains(maritalStatus);
+
+  static bool _blank(String? v) => v == null || v.trim().isEmpty;
+
+  /// The wizard steps (1-4, matching the shared order: Basic, Deen &
+  /// Education, Family & Guardian, About & Partner Preferences) that still
+  /// miss a required field. Step 5 (photo, CNIC, visibility) has nothing
+  /// required: photo and CNIC are optional (owner, 29 Nov 2026).
+  List<int> get incompleteSteps => [
+        if (dateOfBirth == null ||
+            _blank(height) ||
+            _blank(city) ||
+            (_needsFamilyDetails && hasChildren == null) ||
+            (_needsFamilyDetails && _blank(livingSituation)))
+          1,
+        if (_blank(sect) || _blank(education) || _blank(profession)) 2,
+        if (_blank(guardianName) || _blank(guardianContact) || _blank(guardianRelation)) 3,
+        if (_blank(expectations) ||
+            prefMinAge == null ||
+            prefMaxAge == null ||
+            (!prefSectAny && prefSectList.isEmpty) ||
+            (!prefMaritalStatusAny && prefMaritalStatusList.isEmpty))
+          4,
+      ];
+
+  /// Every required field is filled. This used to be `hasPhoto`, left over
+  /// from when the photo was required, so a member who skipped the
+  /// (optional) photo was told on Review to go back and finish
+  /// verification and could never submit (owner's report, 12 Dec 2026).
+  bool get isComplete => incompleteSteps.isEmpty;
+
+  /// For the Nikah home screen: past the wizard. A profile that has already
+  /// paid or been verified counts even if a field made required in Dec 2026
+  /// (guardian relation, partner preferences) is still empty, so existing
+  /// members are not sent back into the wizard.
+  bool get isSetupDone =>
+      isComplete || verificationStatus == 'verified' || paymentStatus == 'submitted' || paymentStatus == 'confirmed';
 }
 
 // Wherever to actually send the verification fee — configured by admins in

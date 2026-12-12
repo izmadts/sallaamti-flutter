@@ -117,6 +117,14 @@ class AuthController extends StateNotifier<AuthState> {
     state = AuthState.authenticated(user);
   }
 
+  /// Re-reads the signed-in user from the API, e.g. after the Nikah wizard
+  /// saved a gender onto the account. A network error keeps the old user.
+  Future<void> refreshUser() async {
+    try {
+      setUser(await _repository.me());
+    } catch (_) {}
+  }
+
   Future<void> logout() async {
     // Best-effort, and must happen before the token is cleared below — the
     // unregister call needs to still be authenticated to reach this device's

@@ -10,7 +10,16 @@ import '../../../../shared/widgets/step_wizard_scaffold.dart';
 import '../../domain/nikah_labels.dart';
 import '../../domain/nikah_profile.dart';
 import '../../state/nikah_controller.dart';
-import 'nikah_step2_screen.dart' show sectOptions, educationLevels;
+import 'wizard_nav.dart';
+
+// Step 3 of the shared wizard: Family & Guardian. The guardian used to sit
+// at the bottom of Basic Info; it now comes first here, as on the website
+// and in the counselor app. Name, phone and relation are required.
+
+// Social-class terms, not household structure (owner, 21 Nov 2026). Stored
+// value stays this literal English string — see familyTypeLabel().
+const _familyTypeOptions = ['Elite', 'High Class', 'Middle', 'Lower Middle', 'Other'];
+const _commonLanguages = ['Urdu', 'English', 'Punjabi', 'Sindhi', 'Pashto', 'Saraiki', 'Balochi'];
 
 class NikahStep3Screen extends ConsumerStatefulWidget {
   const NikahStep3Screen({super.key});
@@ -20,19 +29,17 @@ class NikahStep3Screen extends ConsumerStatefulWidget {
 }
 
 class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
-  final _aboutController = TextEditingController();
-  final _expectationsController = TextEditingController();
-  final _prefMinAgeController = TextEditingController();
-  final _prefMaxAgeController = TextEditingController();
-  final _prefCityController = TextEditingController();
-  final _prefIncomeController = TextEditingController();
-  final _prefOtherController = TextEditingController();
-  // Dropdowns (not free text) — "Preferred Sect"/"Preferred Education"
-  // offer the exact same fixed options as the profile's own Sect/Education
-  // fields above, instead of asking for the same value typed out again.
-  String? _prefSect;
-  String? _prefEducation;
-  String? _prefMaritalStatus;
+  final _formKey = GlobalKey<FormState>();
+  final _guardianNameController = TextEditingController();
+  final _guardianContactController = TextEditingController();
+  final _guardianRelationOtherController = TextEditingController();
+  final _casteController = TextEditingController();
+  final _familyTypeOtherController = TextEditingController();
+  final _languageOtherController = TextEditingController();
+
+  String? _guardianRelation;
+  String? _familyType;
+  final Set<String> _languages = {};
   bool _busy = false;
   String? _error;
   bool _prefilled = false;
@@ -40,49 +47,74 @@ class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
   @override
   void initState() {
     super.initState();
-    // Same race condition as nikah_step1_screen.dart (see its comment) —
-    // build()'s ref.listen below catches the profile-still-loading case.
     final profile = ref.read(nikahControllerProvider).profile;
     if (profile != null) _prefillFrom(profile);
   }
 
   void _prefillFrom(NikahProfile profile) {
     _prefilled = true;
-    _aboutController.text = profile.about ?? '';
-    _expectationsController.text = profile.expectations ?? '';
-    _prefMinAgeController.text = profile.prefMinAge?.toString() ?? '';
-    _prefMaxAgeController.text = profile.prefMaxAge?.toString() ?? '';
-    _prefCityController.text = profile.prefCity ?? '';
-    // Falls back to "Any" (null) if a previously-saved free-text value
-    // (from before this was a dropdown) doesn't match one of the fixed
-    // options — avoids a Flutter error from an initialValue that isn't
-    // actually one of the dropdown's items.
-    _prefSect = sectOptions.contains(profile.prefSect) ? profile.prefSect : null;
-    _prefEducation = educationLevels.contains(profile.prefEducation) ? profile.prefEducation : null;
-    _prefIncomeController.text = profile.prefIncome ?? '';
-    _prefOtherController.text = profile.prefOther ?? '';
-    _prefMaritalStatus = profile.prefMaritalStatus;
+    _guardianNameController.text = profile.guardianName ?? '';
+    _guardianContactController.text = profile.guardianContact ?? '';
+    _casteController.text = profile.caste ?? '';
+
+    if (profile.guardianRelation != null && profile.guardianRelation!.isNotEmpty) {
+      if (guardianRelationValues.contains(profile.guardianRelation)) {
+        _guardianRelation = profile.guardianRelation;
+      } else {
+        _guardianRelation = 'Other';
+        _guardianRelationOtherController.text = profile.guardianRelation!;
+      }
+    }
+
+    if (profile.familyType != null && profile.familyType!.isNotEmpty) {
+      if (_familyTypeOptions.contains(profile.familyType)) {
+        _familyType = profile.familyType;
+      } else {
+        _familyType = 'Other';
+        _familyTypeOtherController.text = profile.familyType!;
+      }
+    }
+
+    // Reverses ValidatesNikahProfile::resolveLanguage() on the backend: the
+    // common ones from the checklist plus one free-text entry, joined ', '.
+    if (profile.language != null && profile.language!.isNotEmpty) {
+      for (final part in profile.language!.split(',')) {
+        final trimmed = part.trim();
+        if (trimmed.isEmpty) continue;
+        if (_commonLanguages.contains(trimmed)) {
+          _languages.add(trimmed);
+        } else {
+          _languageOtherController.text = trimmed;
+        }
+      }
+    }
   }
 
   @override
   void dispose() {
-    _aboutController.dispose();
-    _expectationsController.dispose();
-    _prefMinAgeController.dispose();
-    _prefMaxAgeController.dispose();
-    _prefCityController.dispose();
-    _prefIncomeController.dispose();
-    _prefOtherController.dispose();
+    _guardianNameController.dispose();
+    _guardianContactController.dispose();
+    _guardianRelationOtherController.dispose();
+    _casteController.dispose();
+    _familyTypeOtherController.dispose();
+    _languageOtherController.dispose();
     super.dispose();
   }
 
+  String? get _relationValue =>
+      _guardianRelation == 'Other' ? _guardianRelationOtherController.text.trim() : _guardianRelation;
+
   Future<void> _next() async {
     final l10n = AppLocalizations.of(context)!;
+    final fieldsValid = _formKey.currentState!.validate();
 
-    if (_expectationsController.text.trim().isEmpty) {
-      setState(
-        () => _error = l10n.nikahLookingForPartnerRequired,
-      );
+    final relation = _relationValue;
+    if (relation == null || relation.isEmpty) {
+      setState(() => _error = l10n.nikahPleaseSelectGuardianRelation);
+      return;
+    }
+    if (!fieldsValid) {
+      setState(() => _error = null);
       return;
     }
 
@@ -93,18 +125,15 @@ class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
 
     try {
       await ref.read(nikahControllerProvider.notifier).save({
-        'about': _aboutController.text.trim(),
-        'expectations': _expectationsController.text.trim(),
-        'pref_min_age': _prefMinAgeController.text.trim(),
-        'pref_max_age': _prefMaxAgeController.text.trim(),
-        'pref_city': _prefCityController.text.trim(),
-        'pref_sect': _prefSect,
-        'pref_education': _prefEducation,
-        'pref_marital_status': _prefMaritalStatus,
-        'pref_income': _prefIncomeController.text.trim(),
-        'pref_other': _prefOtherController.text.trim(),
+        'guardian_name': _guardianNameController.text.trim(),
+        'guardian_contact': _guardianContactController.text.trim(),
+        'guardian_relation': relation,
+        'caste': _casteController.text.trim(),
+        'family_type': _familyType == 'Other' ? _familyTypeOtherController.text.trim() : _familyType,
+        'languages': _languages.toList(),
+        'language_other': _languageOtherController.text.trim(),
       });
-      if (mounted) context.push('/nikah/wizard/step4');
+      if (mounted) continueWizard(context, '/nikah/wizard/step4');
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);
     } catch (_) {
@@ -125,121 +154,111 @@ class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
       });
     }
 
+    String? required(String? v) => (v == null || v.trim().isEmpty) ? l10n.fieldRequired : null;
+
     return StepWizardScaffold(
-      title: l10n.nikahAboutPreferencesTitle,
+      title: l10n.nikahFamilyGuardianTitle,
       stepIndex: 2,
       totalSteps: 5,
-      nextLabel: l10n.nikahNextPhotosVerification,
+      nextLabel: l10n.nikahNextAboutPartnerPrefs,
       onNext: _next,
       busy: _busy,
       theme: ModuleThemes.forModule('nikah'),
       errorText: _error,
       onBack: () => context.pop(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.nikahInYourOwnWordsTitle,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _aboutController,
-            decoration: InputDecoration(labelText: l10n.nikahAboutYourselfLabel),
-            maxLines: 4,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _expectationsController,
-            decoration: InputDecoration(
-              label: requiredLabel(l10n.nikahLookingForLabel),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.nikahFamilyGuardianIntro, style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 16),
+            Text(
+              l10n.nikahGuardianWaliTitle,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
-            maxLines: 4,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.nikahPartnerPreferencesTitle,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.nikahPartnerPreferencesSubtitle,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _prefMinAgeController,
-                  decoration: InputDecoration(labelText: l10n.prefMinAgeLabel),
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _prefMaxAgeController,
-                  decoration: InputDecoration(labelText: l10n.prefMaxAgeLabel),
-                  keyboardType: TextInputType.number,
-                ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.nikahGuardianRequiredMessage,
+              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _guardianNameController,
+              decoration: InputDecoration(label: requiredLabel(l10n.nikahGuardianNameLabel)),
+              validator: required,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _guardianContactController,
+              decoration: InputDecoration(label: requiredLabel(l10n.nikahGuardianPhoneLabel)),
+              keyboardType: TextInputType.phone,
+              validator: required,
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _guardianRelation,
+              isExpanded: true,
+              decoration: InputDecoration(label: requiredLabel(l10n.guardianRelationToYouLabel)),
+              items: guardianRelationValues
+                  .map((r) => DropdownMenuItem(value: r, child: Text(guardianRelationLabel(l10n, r))))
+                  .toList(),
+              onChanged: (v) => setState(() => _guardianRelation = v),
+            ),
+            if (_guardianRelation == 'Other') ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _guardianRelationOtherController,
+                decoration: InputDecoration(label: requiredLabel(l10n.nikahEnterRelationLabel)),
+                validator: required,
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _prefCityController,
-            decoration: InputDecoration(labelText: l10n.nikahPreferredCityLabel),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _prefSect,
-            decoration: InputDecoration(labelText: l10n.nikahPreferredSectLabel),
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.genderAny)),
-              ...sectOptions.map((s) => DropdownMenuItem(value: s, child: Text(s))),
-            ],
-            onChanged: (v) => setState(() => _prefSect = v),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _prefEducation,
-            decoration: InputDecoration(labelText: l10n.nikahPreferredEducationLabel),
-            isExpanded: true,
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.genderAny)),
-              ...educationLevels.map((e) => DropdownMenuItem(value: e, child: Text(e))),
-            ],
-            onChanged: (v) => setState(() => _prefEducation = v),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _prefMaritalStatus,
-            decoration: InputDecoration(
-              labelText: l10n.nikahPreferredMaritalStatusLabel,
+            const SizedBox(height: 24),
+            Text(
+              l10n.nikahBackgroundTitle,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.genderAny)),
-              ...maritalStatusOptions(l10n).entries.map(
-                (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _casteController,
+              decoration: InputDecoration(labelText: l10n.casteLabel),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _familyType,
+              decoration: InputDecoration(labelText: l10n.familyTypeLabel),
+              items: _familyTypeOptions
+                  .map((f) => DropdownMenuItem(value: f, child: Text(familyTypeLabel(l10n, f))))
+                  .toList(),
+              onChanged: (v) => setState(() => _familyType = v),
+            ),
+            if (_familyType == 'Other') ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _familyTypeOtherController,
+                decoration: InputDecoration(labelText: l10n.nikahEnterFamilyTypeLabel),
               ),
             ],
-            onChanged: (v) => setState(() => _prefMaritalStatus = v),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _prefIncomeController,
-            decoration: InputDecoration(
-              labelText: l10n.nikahPreferredIncomeLabel,
+            const SizedBox(height: 16),
+            Text(l10n.nikahLanguagesSpokenLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Wrap(
+              spacing: 8,
+              children: _commonLanguages.map((lang) {
+                return FilterChip(
+                  label: Text(languageLabel(l10n, lang)),
+                  selected: _languages.contains(lang),
+                  onSelected: (v) => setState(() => v ? _languages.add(lang) : _languages.remove(lang)),
+                );
+              }).toList(),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _prefOtherController,
-            decoration: InputDecoration(labelText: l10n.nikahOtherPreferencesLabel),
-            maxLines: 3,
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _languageOtherController,
+              decoration: InputDecoration(labelText: l10n.nikahOtherLanguageLabel),
+            ),
+          ],
+        ),
       ),
     );
   }

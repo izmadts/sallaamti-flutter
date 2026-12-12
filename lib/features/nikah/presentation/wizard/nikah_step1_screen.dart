@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'dart:async';
 
@@ -8,6 +7,7 @@ import '../../../../core/api/api_exception.dart';
 import '../../../../core/data/city_search_repository.dart';
 import '../../../../core/data/country_states_repository.dart';
 import '../../../../core/theme/module_themes.dart';
+import '../../../auth/state/auth_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../shared/widgets/async_searchable_picker.dart';
 import '../../../../shared/widgets/required_label.dart';
@@ -15,6 +15,7 @@ import '../../../../shared/widgets/step_wizard_scaffold.dart';
 import '../../domain/nikah_labels.dart';
 import '../../domain/nikah_profile.dart';
 import '../../state/nikah_controller.dart';
+import 'wizard_nav.dart';
 
 // Heights 4'0" to 7'0", matching the height-range filter the browse
 // endpoint already supports on the backend. The stored value is the raw
@@ -39,7 +40,7 @@ List<String> _heightOptions() {
 // on mobile with none of this recorded, unlike web. Public (no leading
 // underscore) — nikah_home_screen.dart reuses it to decide whether these
 // fields count toward "is this profile actually finished".
-const needsFamilyDetailsStatuses = ['divorced', 'widowed', 'separated', 'married'];
+const needsFamilyDetailsStatuses = ['divorced', 'khula', 'widowed', 'separated', 'married'];
 
 class NikahStep1Screen extends ConsumerStatefulWidget {
   const NikahStep1Screen({super.key});
@@ -52,9 +53,6 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
   final _formKey = GlobalKey<FormState>();
   final _heightOtherController = TextEditingController();
   final _addressController = TextEditingController();
-  final _guardianNameController = TextEditingController();
-  final _guardianContactController = TextEditingController();
-  final _guardianRelationOtherController = TextEditingController();
   final _childrenCountController = TextEditingController();
 
   String? _gender;
@@ -66,7 +64,10 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
   String _country = 'Pakistan';
   String? _state;
   String? _city;
-  String? _guardianRelation;
+  // Set when the account already has a gender: the wizard shows it read-only
+  // instead of asking again (owner, 12 Dec 2026). Change it in Account >
+  // Edit Profile.
+  String? _accountGender;
   bool _busy = false;
   String? _error;
   bool _prefilled = false;
@@ -74,6 +75,9 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
   @override
   void initState() {
     super.initState();
+    _accountGender = ref.read(authControllerProvider).user?.gender;
+    if (_accountGender != null && _accountGender!.isEmpty) _accountGender = null;
+    _gender = _accountGender;
     // Found live (16 Nov 2026): nikahControllerProvider fetches the profile
     // asynchronously (NikahController's constructor calls refresh()) — on a
     // cold app start, a slow connection, or a deep link straight into Edit
@@ -90,7 +94,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
 
   void _prefillFrom(NikahProfile profile) {
     _prefilled = true;
-    _gender = profile.gender;
+    _gender = _accountGender ?? profile.gender;
     _dateOfBirth = profile.dateOfBirth;
     _maritalStatus = profile.maritalStatus;
     _hasChildren = profile.hasChildren;
@@ -102,8 +106,6 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
     _state = profile.state;
     _city = profile.city;
     _addressController.text = profile.address ?? '';
-    _guardianNameController.text = profile.guardianName ?? '';
-    _guardianContactController.text = profile.guardianContact ?? '';
 
     if (profile.height != null && profile.height!.isNotEmpty) {
       if (_heightOptions().contains(profile.height)) {
@@ -113,24 +115,12 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
         _heightOtherController.text = profile.height!;
       }
     }
-
-    if (profile.guardianRelation != null && profile.guardianRelation!.isNotEmpty) {
-      if (guardianRelationValues.contains(profile.guardianRelation)) {
-        _guardianRelation = profile.guardianRelation;
-      } else {
-        _guardianRelation = 'Other';
-        _guardianRelationOtherController.text = profile.guardianRelation!;
-      }
-    }
   }
 
   @override
   void dispose() {
     _heightOtherController.dispose();
     _addressController.dispose();
-    _guardianNameController.dispose();
-    _guardianContactController.dispose();
-    _guardianRelationOtherController.dispose();
     _childrenCountController.dispose();
     super.dispose();
   }
@@ -150,7 +140,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
 
   /// Shows [message] in the banner at the top. The scaffold scrolls up only
   /// when the banner text changes, so a repeat of the same message is cleared
-  /// for one frame first; otherwise a member scrolled down to Guardian taps
+  /// for one frame first; otherwise a member scrolled down the form taps
   /// Next and sees nothing happen.
   void _fail(String message) {
     if (_error != message) {
@@ -166,10 +156,9 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
   Future<void> _next() async {
     final l10n = AppLocalizations.of(context)!;
 
-    // Validate the typed fields on every tap, before the picker checks below.
-    // It used to run last, so an earlier check returning first left the
-    // Guardian fields' old "This field is required" up even after the member
-    // had filled them in (owner's report, 12 Dec 2026).
+    // Validate the typed fields on every tap, before the picker checks below,
+    // so an old "This field is required" never stays up after the member
+    // has filled the field in (owner's report, 12 Dec 2026).
     final fieldsValid = _formKey.currentState!.validate();
 
     if (_gender == null) {
@@ -219,7 +208,9 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
 
     try {
       await ref.read(nikahControllerProvider.notifier).save({
-        'gender': _gender,
+        // Only when the account had none: the account's gender is the one
+        // source of truth, the wizard never overwrites it.
+        if (_accountGender == null) 'gender': _gender,
         'date_of_birth':
             '${_dateOfBirth!.year.toString().padLeft(4, '0')}-${_dateOfBirth!.month.toString().padLeft(2, '0')}-${_dateOfBirth!.day.toString().padLeft(2, '0')}',
         'height': _height,
@@ -235,13 +226,11 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
         'address': _addressController.text.trim(),
         'state': _state,
         'country': _country,
-        'guardian_name': _guardianNameController.text.trim(),
-        'guardian_contact': _guardianContactController.text.trim(),
-        'guardian_relation': _guardianRelation == 'Other'
-            ? _guardianRelationOtherController.text.trim()
-            : _guardianRelation,
       });
-      if (mounted) context.push('/nikah/wizard/step2');
+      // The account picks up a gender chosen here (the API saves it on the
+      // user), so the next screens and edits treat it as the account's.
+      if (_accountGender == null) await ref.read(authControllerProvider.notifier).refreshUser();
+      if (mounted) continueWizard(context, '/nikah/wizard/step2');
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);
     } catch (_) {
@@ -312,7 +301,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
       title: l10n.nikahBasicInfoTitle,
       stepIndex: 0,
       totalSteps: 5,
-      nextLabel: l10n.nikahNextDeenLifestyle,
+      nextLabel: l10n.nikahNextDeenEducation,
       onNext: _next,
       busy: _busy,
       errorText: _error,
@@ -329,10 +318,21 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 16),
-            _GenderPicker(
-              value: _gender,
-              onChanged: (v) => setState(() => _gender = v),
-            ),
+            if (_accountGender != null) ...[
+              InputDecorator(
+                decoration: InputDecoration(label: requiredLabel(l10n.genderLabel)),
+                child: Text(
+                  _accountGender == 'male' ? '👨 ${l10n.genderMale}' : '👩 ${l10n.genderFemale}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.genderFromAccountNote, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            ] else
+              _GenderPicker(
+                value: _gender,
+                onChanged: (v) => setState(() => _gender = v),
+              ),
             const SizedBox(height: 16),
             InkWell(
               onTap: _pickDateOfBirth,
@@ -352,7 +352,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
               initialValue: _height,
               decoration: InputDecoration(label: requiredLabel(l10n.heightLabel)),
               items: _heightOptions()
-                  .map((h) => DropdownMenuItem(value: h, child: Text(h == 'Other' ? l10n.otherLabel : h)))
+                  .map((h) => DropdownMenuItem(value: h, child: Text(h == 'Other' ? l10n.otherLabel : heightLabel(l10n, h))))
                   .toList(),
               onChanged: (v) => setState(() => _height = v),
             ),
@@ -474,53 +474,6 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
                 labelText: l10n.nikahAddressOptionalLabel,
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              l10n.nikahGuardianWaliTitle,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.nikahGuardianRequiredMessage,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _guardianNameController,
-              decoration: InputDecoration(
-                label: requiredLabel(l10n.nikahGuardianNameLabel),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? l10n.fieldRequired : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _guardianContactController,
-              decoration: InputDecoration(
-                label: requiredLabel(
-                  l10n.nikahGuardianPhoneLabel,
-                ),
-              ),
-              keyboardType: TextInputType.phone,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? l10n.fieldRequired : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _guardianRelation,
-              decoration: InputDecoration(labelText: l10n.relationLabel),
-              items: guardianRelationValues
-                  .map((r) => DropdownMenuItem(value: r, child: Text(guardianRelationLabel(l10n, r))))
-                  .toList(),
-              onChanged: (v) => setState(() => _guardianRelation = v),
-            ),
-            if (_guardianRelation == 'Other') ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _guardianRelationOtherController,
-                decoration: InputDecoration(labelText: l10n.nikahEnterRelationLabel),
-              ),
-            ],
           ],
         ),
       ),
