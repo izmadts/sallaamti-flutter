@@ -734,6 +734,8 @@
   "learningQuizPassedWellDone": "پاس ہو گئے، بہت خوب!",
   "learningPassWithPercentMessage": "سرٹیفکیٹ حاصل کرنے کے لیے {pct}% کے ساتھ پاس کریں۔",
   "learningFinishToUnlockMessage": "اسے کھولنے کے لیے ہر سبق (اور اس کا کوئز) مکمل کریں۔",
+  "learningCourseNotOpenMessage": "یہ کورس ابھی ہماری ٹیم کے جائزے میں ہے۔ آپ اسباق ابھی پڑھ سکتے ہیں؛ آخری کوئز اور سرٹیفکیٹ منظوری کے بعد کھلیں گے۔",
+  "learningLessonsLeftMessage": "{count, plural, =1{ابھی 1 سبق یا کوئز باقی ہے۔ اسے مکمل کریں تو یہ کھل جائے گا۔} other{ابھی {count} اسباق یا کوئز باقی ہیں۔ انہیں مکمل کریں تو یہ کھل جائے گا۔}}",
   "learningRequestCertificateButton": "سرٹیفکیٹ کی درخواست دیں",
   "learningRequestAgainButton": "دوبارہ درخواست دیں",
   "learningDownloadCertificateButton": "سرٹیفکیٹ ڈاؤن لوڈ کریں",

@@ -257,6 +257,7 @@ class _LearningCourseDetailScreenState extends ConsumerState<LearningCourseDetai
             _FinalQuizCard(
               quiz: detail.finalQuiz!,
               unlocked: detail.finalQuizUnlocked && course.isEnrolled,
+              lockedReason: detail.lockedReason(AppLocalizations.of(context)!),
               onTap: () async {
                 await context.push('/learning/course/${course.id}/quiz?track=${course.track}');
                 if (mounted) _reload();
@@ -382,9 +383,10 @@ class _LessonTile extends StatelessWidget {
 class _FinalQuizCard extends StatelessWidget {
   final LearningQuizSummary quiz;
   final bool unlocked;
+  final String? lockedReason;
   final VoidCallback onTap;
 
-  const _FinalQuizCard({required this.quiz, required this.unlocked, required this.onTap});
+  const _FinalQuizCard({required this.quiz, required this.unlocked, required this.onTap, this.lockedReason});
 
   @override
   Widget build(BuildContext context) {
@@ -417,7 +419,7 @@ class _FinalQuizCard extends StatelessWidget {
                           ? l10n.learningQuizPassedWellDone
                           : unlocked
                               ? l10n.learningPassWithPercentMessage(quiz.passingPercentage)
-                              : l10n.learningFinishToUnlockMessage,
+                              : lockedReason ?? l10n.learningFinishToUnlockMessage,
                       style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                     ),
                   ],
@@ -535,7 +537,7 @@ class _CertificateCard extends StatelessWidget {
   }
 
   String _subtitle(AppLocalizations l10n, LearningCertificate? certificate, bool eligible) {
-    if (!eligible) return l10n.learningCompleteToUnlockMessage;
+    if (!eligible) return detail.lockedReason(l10n) ?? l10n.learningCompleteToUnlockMessage;
     if (certificate == null) return l10n.learningFinishedEverythingMessage;
     if (certificate.isPending) return l10n.learningAwaitingReviewLongMessage;
     if (certificate.isRejected) return certificate.rejectionReason?.isNotEmpty == true ? certificate.rejectionReason! : l10n.learningSubmitAnotherRequestMessage;

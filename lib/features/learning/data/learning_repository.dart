@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/storage/secure_store.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/state/auth_controller.dart';
 
 int? _asInt(dynamic value) {
@@ -256,6 +257,9 @@ class LearningCourseDetail {
   final bool finalQuizUnlocked;
   final bool certificateEligible;
   final LearningCertificate? certificate;
+  // False until an admin approves the course as ready: the final quiz and the
+  // certificate stay locked even when every lesson is done.
+  final bool completionOpen;
 
   LearningCourseDetail({
     required this.course,
@@ -264,7 +268,19 @@ class LearningCourseDetail {
     required this.finalQuizUnlocked,
     required this.certificateEligible,
     this.certificate,
+    this.completionOpen = true,
   });
+
+  /// Lessons still to mark complete, or whose quiz is not passed yet.
+  int get lessonsLeft => lessons.where((l) => !l.isCompleted || (l.quiz != null && !l.quiz!.passed)).length;
+
+  /// Why the final quiz and certificate are still locked, or null when the
+  /// generic "finish every lesson" line is all there is to say.
+  String? lockedReason(AppLocalizations l10n) {
+    if (!completionOpen) return l10n.learningCourseNotOpenMessage;
+    final left = lessonsLeft;
+    return left > 0 ? l10n.learningLessonsLeftMessage(left) : null;
+  }
 
   factory LearningCourseDetail.fromJson(Map<String, dynamic> json) => LearningCourseDetail(
         course: LearningCourse.fromJson(Map<String, dynamic>.from(json['course'] as Map)),
@@ -279,6 +295,7 @@ class LearningCourseDetail {
         certificate: json['certificate'] != null
             ? LearningCertificate.fromJson(Map<String, dynamic>.from(json['certificate'] as Map))
             : null,
+        completionOpen: json['completion_open'] as bool? ?? true,
       );
 }
 
