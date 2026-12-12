@@ -148,19 +148,40 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
     if (picked != null) setState(() => _dateOfBirth = picked);
   }
 
+  /// Shows [message] in the banner at the top. The scaffold scrolls up only
+  /// when the banner text changes, so a repeat of the same message is cleared
+  /// for one frame first; otherwise a member scrolled down to Guardian taps
+  /// Next and sees nothing happen.
+  void _fail(String message) {
+    if (_error != message) {
+      setState(() => _error = message);
+      return;
+    }
+    setState(() => _error = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _error = message);
+    });
+  }
+
   Future<void> _next() async {
     final l10n = AppLocalizations.of(context)!;
 
+    // Validate the typed fields on every tap, before the picker checks below.
+    // It used to run last, so an earlier check returning first left the
+    // Guardian fields' old "This field is required" up even after the member
+    // had filled them in (owner's report, 12 Dec 2026).
+    final fieldsValid = _formKey.currentState!.validate();
+
     if (_gender == null) {
-      setState(() => _error = l10n.nikahSelectGender);
+      _fail(l10n.nikahSelectGender);
       return;
     }
     if (_dateOfBirth == null) {
-      setState(() => _error = l10n.nikahPleaseSelectDob);
+      _fail(l10n.nikahPleaseSelectDob);
       return;
     }
     if (_height == null || _height!.trim().isEmpty) {
-      setState(() => _error = l10n.nikahPleaseSelectHeight);
+      _fail(l10n.nikahPleaseSelectHeight);
       return;
     }
     // State is only genuinely optional when the picked country has no
@@ -168,23 +189,28 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
     // "required unless the field can't apply" treatment.
     final hasStates = (ref.read(countryStatesProvider).valueOrNull?.statesFor(_country) ?? []).isNotEmpty;
     if (hasStates && (_state == null || _state!.trim().isEmpty)) {
-      setState(() => _error = l10n.nikahPleaseSelectState);
+      _fail(l10n.nikahPleaseSelectState);
       return;
     }
     if (_city == null || _city!.trim().isEmpty) {
-      setState(() => _error = l10n.nikahPleaseSelectCity);
+      _fail(l10n.nikahPleaseSelectCity);
       return;
     }
     final needsFamilyDetails = needsFamilyDetailsStatuses.contains(_maritalStatus);
     if (needsFamilyDetails && _hasChildren == null) {
-      setState(() => _error = l10n.nikahPleaseAnswerChildren);
+      _fail(l10n.nikahPleaseAnswerChildren);
       return;
     }
     if (needsFamilyDetails && (_livingSituation == null || _livingSituation!.isEmpty)) {
-      setState(() => _error = l10n.nikahPleaseAnswerLivingSituation);
+      _fail(l10n.nikahPleaseAnswerLivingSituation);
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!fieldsValid) {
+      // The red text under each field says what's missing; drop any banner
+      // left over from an earlier tap.
+      setState(() => _error = null);
+      return;
+    }
 
     setState(() {
       _busy = true;
@@ -293,6 +319,8 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
       theme: ModuleThemes.forModule('nikah'),
       child: Form(
         key: _formKey,
+        // A field's error clears as soon as the member types in it.
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
