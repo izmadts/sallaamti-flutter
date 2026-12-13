@@ -1324,5 +1324,7 @@
   "familyCreateAccount": "اکاؤنٹ بنائیں",
   "familyManagingBanner": "آپ {name} کا اکاؤنٹ چلا رہے ہیں",
   "familySwitchBack": "میرا اکاؤنٹ",
-  "familyMakingForChildLink": "یہ پروفائل اپنے بیٹے یا بیٹی کے لیے بنا رہے ہیں؟"
+  "familyMakingForChildLink": "یہ پروفائل اپنے بیٹے یا بیٹی کے لیے بنا رہے ہیں؟",
+  "inAppUpdateReady": "ایپ کا نیا ورژن ڈاؤن لوڈ ہو گیا ہے۔",
+  "inAppUpdateInstall": "انسٹال کریں"
 }

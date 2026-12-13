@@ -1418,5 +1418,7 @@
   "familyManagingBanner": "Managing {name}'s account",
   "@familyManagingBanner": { "placeholders": { "name": { "type": "String" } } },
   "familySwitchBack": "My account",
-  "familyMakingForChildLink": "Making this profile for your son or daughter?"
+  "familyMakingForChildLink": "Making this profile for your son or daughter?",
+  "inAppUpdateReady": "A new version of the app is downloaded.",
+  "inAppUpdateInstall": "Install"
 }

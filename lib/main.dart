@@ -10,6 +10,7 @@ import 'core/push/push_notification_service.dart';
 import 'core/router/app_router.dart';
 import 'core/state/locale_controller.dart';
 import 'core/theme/module_themes.dart';
+import 'core/update/play_in_app_update.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'shared/widgets/app_bottom_nav.dart';
 import 'shared/widgets/child_mode_banner.dart';
@@ -38,6 +39,7 @@ class SallaamtiApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'Sallaamti',
+      scaffoldMessengerKey: appMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.base,
       locale: locale,

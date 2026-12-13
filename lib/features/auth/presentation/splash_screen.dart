@@ -6,6 +6,8 @@ import '../../../core/push/push_notification_service.dart';
 import '../../../core/state/locale_controller.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../core/update/app_version_checker.dart';
+import '../../../core/update/play_in_app_update.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../state/auth_controller.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -47,6 +49,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         context.go('/language');
         return;
       }
+
+      // A newer version on Play: download it in the background (once per launch).
+      final l10n = AppLocalizations.of(context)!;
+      PlayInAppUpdate.offerFlexible(readyMessage: l10n.inAppUpdateReady, installLabel: l10n.inAppUpdateInstall);
 
       if (auth.status == AuthStatus.authenticated) {
         // A cold start from tapping a notification — land directly on its
