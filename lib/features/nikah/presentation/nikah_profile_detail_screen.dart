@@ -211,9 +211,28 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
     }
 
     if (_error != null || _detail == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error ?? l10n.nikahNothingHereYet))),
+      // A 404 without a message once left this screen completely blank.
+      final message = (_error ?? '').trim().isNotEmpty ? _error! : l10n.nikahProfileUnavailableMessage;
+      return Theme(
+        data: ModuleThemes.forModule('nikah'),
+        child: Scaffold(
+          appBar: AppBar(),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.person_off_outlined, size: 56, color: Colors.grey.shade500),
+                  const SizedBox(height: 12),
+                  Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(l10n.retry)),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
 
