@@ -1,4 +1,8 @@
 // Mirrors Api\V1\NikahBrowseController::cardPayload().
+
+// Production PDO can send an uncast integer column as a string ("3"); a
+// bare `as int` then crashed the whole list (Who viewed my profile, 14 Dec).
+int? _int(dynamic v) => v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}'));
 class NikahCard {
   final int id;
   final int age;
@@ -73,7 +77,7 @@ class NikahCard {
   });
 
   factory NikahCard.fromJson(Map<String, dynamic> json) => NikahCard(
-        id: json['id'] as int,
+        id: _int(json['id']) ?? 0,
         // age/marital_status/city are hard-required on a normal, finished
         // profile — but a profile saved mid-way through the NC walk-in
         // wizard (see ClientController's "skip for now, pay later" flow)
@@ -82,7 +86,7 @@ class NikahCard {
         // results. A bare `as int`/`as String` crashed the whole screen
         // with a generic "Something went wrong" for every other viewer in
         // the list too, not just the incomplete one.
-        age: json['age'] as int? ?? 0,
+        age: _int(json['age']) ?? 0,
         height: json['height'] as String?,
         maritalStatus: json['marital_status'] as String? ?? '',
         sect: json['sect'] as String?,
@@ -92,8 +96,10 @@ class NikahCard {
         country: json['country'] as String?,
         about: json['about'] as String?,
         gender: json['gender'] as String?,
-        trustBadges: Map<String, bool>.from(json['trust_badges'] as Map? ?? {}),
-        matchPercentage: json['match_percentage'] as int? ?? 0,
+        trustBadges: (json['trust_badges'] is Map)
+            ? (json['trust_badges'] as Map).map((k, v) => MapEntry('$k', v == true || v == 1 || v == '1'))
+            : <String, bool>{},
+        matchPercentage: _int(json['match_percentage']) ?? 0,
         hasSentInterest: json['has_sent_interest'] as bool? ?? false,
         isSaved: json['is_saved'] as bool? ?? false,
         photoUrl: json['photo_url'] as String?,
@@ -109,10 +115,10 @@ class NikahCard {
         smokes: json['smokes'] as String?,
         caste: json['caste'] as String?,
         hasChildren: json['has_children'] is bool ? json['has_children'] as bool : (json['has_children'] == null ? null : json['has_children'] == 1),
-        childrenCount: json['children_count'] is int ? json['children_count'] as int : int.tryParse('${json['children_count'] ?? ''}'),
+        childrenCount: _int(json['children_count']),
         livingSituation: json['living_situation'] as String?,
         state: json['state'] as String?,
-        viewCount: json['view_count'] as int?,
+        viewCount: _int(json['view_count']),
         lastViewedAt: json['last_viewed_at'] != null ? DateTime.tryParse(json['last_viewed_at'] as String) : null,
       );
 }
