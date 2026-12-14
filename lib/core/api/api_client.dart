@@ -115,7 +115,13 @@ class ApiClient {
       }
     }
 
-    return _request(() => _dio.post(path, data: FormData.fromMap(map)));
+    // Uploads get more time than ordinary calls (14 Dec 2026): on a weak
+    // mobile connection a Wall post with pictures timed out every try.
+    return _request(() => _dio.post(
+          path,
+          data: FormData.fromMap(map),
+          options: Options(sendTimeout: const Duration(seconds: 180), receiveTimeout: const Duration(seconds: 90)),
+        ));
   }
 
   Future<Map<String, dynamic>> _request(Future<Response> Function() call) async {

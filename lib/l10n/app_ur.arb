@@ -443,7 +443,7 @@
   "nikahYourPhotoTitle": "آپ کی تصویر",
   "nikahPhotoPrivacyMessage": "صرف اس وقت دکھائی جاتی ہے جب آپ دونوں ایک دوسرے کی دلچسپی قبول کر لیں، کبھی عوامی طور پر نہیں دکھائی جاتی۔",
   "nikahAddPhotoLabel": "تصویر شامل کریں (اختیاری)",
-  "nikahAllowPhotoSharingLabel": "میری تصویر میچز کے ساتھ شیئر کرنے کی اجازت دیں",
+  "nikahAllowPhotoSharingLabel": "جنہیں میں دلچسپی بھیجوں انہیں، اور دلچسپی قبول ہونے کے بعد رشتے کو میری تصویر دکھائی جائے",
   "nikahProfileVisibilityLabel": "پروفائل کی مرئیت",
   "nikahVisibilityPublic": "عوامی، کوئی بھی مجھے تلاش میں ڈھونڈ سکتا ہے",
   "nikahVisibilityMembersOnly": "صرف ممبرز، ممبرز مجھے ڈھونڈ سکتے ہیں، گوگل نہیں",
@@ -1326,5 +1326,18 @@
   "familySwitchBack": "میرا اکاؤنٹ",
   "familyMakingForChildLink": "یہ پروفائل اپنے بیٹے یا بیٹی کے لیے بنا رہے ہیں؟",
   "inAppUpdateReady": "ایپ کا نیا ورژن ڈاؤن لوڈ ہو گیا ہے۔",
-  "inAppUpdateInstall": "انسٹال کریں"
+  "inAppUpdateInstall": "انسٹال کریں",
+  "nikahViewFullProfileButton": "پوری پروفائل دیکھیں",
+  "nikahReceivedInterestNote": "اس شخص نے آپ کو دلچسپی بھیجی ہے۔ پوری پروفائل پڑھ کر قبول یا رد کریں۔",
+  "nikahShareProfileTitle": "یہ پروفائل شیئر کریں",
+  "nikahShareViaApps": "شیئر کریں (واٹس ایپ، فیس بک…)",
+  "nikahCopyText": "متن کاپی کریں",
+  "nikahCopiedMessage": "کاپی ہو گیا",
+  "nikahShareNoContactHint": "صرف تفصیلات شیئر ہوں گی: نام، فون نمبر یا تصویر نہیں۔",
+  "nikahShareMyProfile": "اپنی پروفائل شیئر کریں",
+  "nikahShareMyProfileHint": "آپ کی تفصیلات اور پروفائل لنک، تصویر یا فون نمبر کے بغیر",
+  "nikahChildrenLabel": "بچے",
+  "nikahLivesWithLabel": "کس کے ساتھ رہتے ہیں",
+  "nikahInterestAcceptedMessage": "دلچسپی قبول کر لی گئی",
+  "nikahInterestDeclinedMessage": "دلچسپی رد کر دی گئی"
 }

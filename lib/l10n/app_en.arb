@@ -461,7 +461,7 @@
   "nikahYourPhotoTitle": "Your Photo",
   "nikahPhotoPrivacyMessage": "Shown to a match only after you both accept each other's interest, never shown publicly.",
   "nikahAddPhotoLabel": "Add Photo (optional)",
-  "nikahAllowPhotoSharingLabel": "Allow my photo to be shared with matches",
+  "nikahAllowPhotoSharingLabel": "Show my photo to people I send interest to, and to matches after interest is accepted",
   "nikahProfileVisibilityLabel": "Profile Visibility",
   "nikahVisibilityPublic": "Public, anyone can find me in search",
   "nikahVisibilityMembersOnly": "Members Only, members can find me, not Google",
@@ -1420,5 +1420,18 @@
   "familySwitchBack": "My account",
   "familyMakingForChildLink": "Making this profile for your son or daughter?",
   "inAppUpdateReady": "A new version of the app is downloaded.",
-  "inAppUpdateInstall": "Install"
+  "inAppUpdateInstall": "Install",
+  "nikahViewFullProfileButton": "View full profile",
+  "nikahReceivedInterestNote": "This person has sent you an interest. Read the full profile, then accept or decline.",
+  "nikahShareProfileTitle": "Share this profile",
+  "nikahShareViaApps": "Share (WhatsApp, Facebook…)",
+  "nikahCopyText": "Copy text",
+  "nikahCopiedMessage": "Copied",
+  "nikahShareNoContactHint": "Only the details are shared: no name, phone number or photo.",
+  "nikahShareMyProfile": "Share my profile",
+  "nikahShareMyProfileHint": "Your details and profile link, without photo or phone number",
+  "nikahChildrenLabel": "Children",
+  "nikahLivesWithLabel": "Lives with",
+  "nikahInterestAcceptedMessage": "Interest accepted",
+  "nikahInterestDeclinedMessage": "Interest declined"
 }

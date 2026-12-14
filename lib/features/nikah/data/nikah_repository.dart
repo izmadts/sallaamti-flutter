@@ -35,6 +35,8 @@ class NikahProfileDetail {
   final int? interestId;
   final bool hasAcceptedInterest;
   final NikahContactInfo? contact;
+  // Ready-made WhatsApp/social text (no name/contact/photo), from the API.
+  final String? shareText;
   NikahProfileDetail({
     required this.profile,
     required this.matchPercentage,
@@ -44,6 +46,7 @@ class NikahProfileDetail {
     this.interestId,
     this.hasAcceptedInterest = false,
     this.contact,
+    this.shareText,
   });
 }
 
@@ -162,6 +165,7 @@ class NikahRepository {
       interestId: data['interest_id'] as int?,
       hasAcceptedInterest: data['has_accepted_interest'] as bool? ?? false,
       contact: data['contact'] != null ? NikahContactInfo.fromJson(Map<String, dynamic>.from(data['contact'] as Map)) : null,
+      shareText: data['share_text'] as String?,
     );
   }
 

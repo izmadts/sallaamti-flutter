@@ -73,6 +73,8 @@ class NikahProfile {
   final bool prefMaritalStatusAny;
   final int completenessPercentage;
   final bool canBrowse;
+  // Share text with my public link; null until the profile is verified/live.
+  final String? shareText;
 
   NikahProfile({
     required this.id,
@@ -136,11 +138,13 @@ class NikahProfile {
     this.prefMaritalStatusAny = false,
     required this.completenessPercentage,
     required this.canBrowse,
+    this.shareText,
   });
 
   factory NikahProfile.fromJson(Map<String, dynamic> json) => NikahProfile(
     id: json['id'] as int,
     publicToken: json['public_token'] as String,
+    shareText: json['share_text'] as String?,
     gender: json['gender'] as String?,
     dateOfBirth: json['date_of_birth'] != null ? DateTime.tryParse(json['date_of_birth'] as String) : null,
     age: json['age'] as int,

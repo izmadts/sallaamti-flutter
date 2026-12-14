@@ -22,6 +22,8 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
   String _kind = 'general'; // general | dua (levels plan)
   final List<File> _images = [];
   bool _submitting = false;
+  // One id per post being written: retries after a timeout reuse it.
+  final String _clientRef = '${DateTime.now().microsecondsSinceEpoch}-${Object().hashCode}';
   String? _error;
 
   @override
@@ -67,7 +69,7 @@ class _WallSubmitDuaSheetState extends ConsumerState<WallSubmitDuaSheet> {
     });
 
     try {
-      final status = await ref.read(wallRepositoryProvider).submitDua(body: body, kind: _kind, isAnonymous: _isAnonymous, images: _images);
+      final status = await ref.read(wallRepositoryProvider).submitDua(body: body, kind: _kind, isAnonymous: _isAnonymous, images: _images, clientRef: _clientRef);
       if (mounted) Navigator.of(context).pop(status);
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);

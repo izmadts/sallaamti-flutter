@@ -26,6 +26,12 @@ class NikahCard {
   final String? prayerFrequency;
   final String? hijabOrBeard;
   final String? diet;
+  final String? smokes;
+  final String? caste;
+  final bool? hasChildren;
+  final int? childrenCount;
+  final String? livingSituation;
+  final String? state;
   // Only present on a card returned by /nikah/who-viewed-me.
   final int? viewCount;
   final DateTime? lastViewedAt;
@@ -56,6 +62,12 @@ class NikahCard {
     this.prayerFrequency,
     this.hijabOrBeard,
     this.diet,
+    this.smokes,
+    this.caste,
+    this.hasChildren,
+    this.childrenCount,
+    this.livingSituation,
+    this.state,
     this.viewCount,
     this.lastViewedAt,
   });
@@ -94,6 +106,12 @@ class NikahCard {
         prayerFrequency: json['prayer_frequency'] as String?,
         hijabOrBeard: json['hijab_or_beard'] as String?,
         diet: json['diet'] as String?,
+        smokes: json['smokes'] as String?,
+        caste: json['caste'] as String?,
+        hasChildren: json['has_children'] is bool ? json['has_children'] as bool : (json['has_children'] == null ? null : json['has_children'] == 1),
+        childrenCount: json['children_count'] is int ? json['children_count'] as int : int.tryParse('${json['children_count'] ?? ''}'),
+        livingSituation: json['living_situation'] as String?,
+        state: json['state'] as String?,
         viewCount: json['view_count'] as int?,
         lastViewedAt: json['last_viewed_at'] != null ? DateTime.tryParse(json['last_viewed_at'] as String) : null,
       );

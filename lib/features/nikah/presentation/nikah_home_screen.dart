@@ -11,6 +11,7 @@ import '../../auth/state/auth_controller.dart';
 import '../data/nikah_hire_repository.dart';
 import '../domain/nikah_profile.dart';
 import '../state/nikah_controller.dart';
+import 'nikah_share_sheet.dart';
 import 'nikah_browse_screen.dart';
 
 // "Continue Setup" opens the first wizard step that still misses a
@@ -386,6 +387,18 @@ class _NikahHubState extends ConsumerState<_NikahHub> {
           subtitle: l10n.nikahWhoViewedMyProfileSubtitle,
           onTap: () => context.push('/nikah/who-viewed-me'),
         ),
+        if ((profile.shareText ?? '').isNotEmpty)
+          _HubTile(
+            emoji: '📤',
+            title: l10n.nikahShareMyProfile,
+            subtitle: l10n.nikahShareMyProfileHint,
+            onTap: () => showNikahShareSheet(
+              context,
+              text: profile.shareText!,
+              title: l10n.nikahShareMyProfile,
+              hint: l10n.nikahShareMyProfileHint,
+            ),
+          ),
         _HubTile(
           emoji: '⚙️',
           title: l10n.nikahEditProfileTitle,

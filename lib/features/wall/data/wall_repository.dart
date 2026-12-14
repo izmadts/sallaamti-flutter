@@ -248,9 +248,12 @@ class WallRepository {
   }
 
   // Returns 'approved' (Level 3+ post straight away) or 'pending' (reviewed first).
-  Future<String> submitDua({required String body, String kind = 'general', bool isAnonymous = false, List<File> images = const []}) async {
+  // clientRef: the same value for every retry of one post, so a try that
+  // reached the server but timed out on the way back is not posted twice.
+  Future<String> submitDua({required String body, String kind = 'general', bool isAnonymous = false, List<File> images = const [], String? clientRef}) async {
     final data = await _client.postMultipart('/wall/dua', fields: {
       'body': body,
+      'client_ref': clientRef,
       'kind': kind,
       'is_anonymous': isAnonymous,
     }, files: {

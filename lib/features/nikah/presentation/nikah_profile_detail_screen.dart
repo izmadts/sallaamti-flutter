@@ -10,6 +10,7 @@ import '../../../shared/widgets/trust_badges.dart';
 import '../data/nikah_repository.dart';
 import '../domain/nikah_labels.dart';
 import '../state/nikah_controller.dart';
+import 'nikah_share_sheet.dart';
 
 Map<String, String> _reportReasons(AppLocalizations l10n) => {
       'fake_profile': l10n.nikahReportReasonFakeProfile,
@@ -34,6 +35,7 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
   bool _loading = true;
   String? _error;
   bool _sendingInterest = false;
+  bool _responding = false;
 
   @override
   void initState() {
@@ -76,6 +78,56 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
     } finally {
       if (mounted) setState(() => _sendingInterest = false);
     }
+  }
+
+  // Same confirm-before-accept as the Interests list: accepting shows the
+  // guardian's contact to the other side straight away.
+  Future<void> _respond(bool accept) async {
+    final l10n = AppLocalizations.of(context)!;
+    final interestId = _detail?.interestId;
+    if (interestId == null) return;
+    if (accept) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.nikahAcceptInterestDialogTitle),
+          content: Text(l10n.nikahAcceptInterestDialogMessage),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.acceptLabel)),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    setState(() => _responding = true);
+    try {
+      final repo = ref.read(nikahRepositoryProvider);
+      if (accept) {
+        await repo.acceptInterest(interestId);
+      } else {
+        await repo.declineInterest(interestId);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(accept ? l10n.nikahInterestAcceptedMessage : l10n.nikahInterestDeclinedMessage),
+        ));
+        _load();
+      }
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
+
+  void _share() {
+    final l10n = AppLocalizations.of(context)!;
+    final text = _detail?.shareText;
+    if (text == null || text.isEmpty) return;
+    showNikahShareSheet(context, text: text, title: l10n.nikahShareProfileTitle, hint: l10n.nikahShareNoContactHint);
   }
 
   // Previously had no error handling at all — a failed save/unsave (e.g.
@@ -168,12 +220,20 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
     final detail = _detail!;
     final card = detail.profile;
     final primary = Theme.of(context).colorScheme.primary;
+    // B is looking at A after A sent B an interest: B decides from here.
+    final receivedPending = detail.interestStatus == 'pending' && !detail.isMineSent && detail.interestId != null;
 
     return Theme(
       data: ModuleThemes.forModule('nikah'),
       child: Scaffold(
       appBar: AppBar(
         actions: [
+          if ((detail.shareText ?? '').isNotEmpty)
+            IconButton(
+              tooltip: l10n.nikahShareProfileTitle,
+              icon: const Icon(Icons.share),
+              onPressed: _share,
+            ),
           IconButton(
             icon: Icon(detail.isSaved ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleSave,
@@ -207,20 +267,27 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
             const SizedBox(height: 16),
             Center(child: TrustBadges(trustBadges: card.trustBadges)),
             const SizedBox(height: 20),
+            if (receivedPending) _receivedInterestCard(l10n),
             _section(l10n.nikahBasicInfoTitle, [
               _row(l10n.maritalStatusLabel, maritalStatusLabel(l10n, card.maritalStatus)),
               _row(l10n.heightLabel, heightLabel(l10n, card.height)),
-              _row(l10n.cityLabel, card.country != null ? '${card.city}, ${card.country}' : card.city),
+              _row(l10n.cityLabel, [card.city, card.state, card.country].where((v) => v != null && v.isNotEmpty).join(', ')),
+              _row(l10n.nikahChildrenLabel, card.hasChildren == null
+                  ? null
+                  : (card.hasChildren! ? '${l10n.yesLabel}${card.childrenCount != null ? ' (${card.childrenCount})' : ''}' : l10n.noLabel)),
+              _row(l10n.nikahLivesWithLabel, card.livingSituation == null ? null : (livingSituationOptions(l10n)[card.livingSituation] ?? card.livingSituation)),
             ]),
             _section(l10n.nikahDeenLifestyleTitle, [
               _row(l10n.sectLabel, card.sect),
-              _row(l10n.prayerLabel, card.prayerFrequency),
-              _row(l10n.hijabBeardLabel, card.hijabOrBeard),
-              _row(l10n.dietLabel, card.diet),
+              _row(l10n.prayerLabel, card.prayerFrequency == null ? null : (prayerOptions(l10n)[card.prayerFrequency] ?? card.prayerFrequency)),
+              _row(l10n.hijabBeardLabel, card.hijabOrBeard == null ? null : (hijabBeardOptions(l10n)[card.hijabOrBeard] ?? card.hijabOrBeard)),
+              _row(l10n.nikahSmokingLabel, card.smokes == null ? null : (smokesOptions(l10n)[card.smokes] ?? card.smokes)),
+              _row(l10n.dietLabel, card.diet == null ? null : (dietOptions(l10n)[card.diet] ?? card.diet)),
             ]),
             _section(l10n.nikahBackgroundTitle, [
               _row(l10n.educationLabel, card.education),
               _row(l10n.professionLabel, card.profession),
+              _row(l10n.casteLabel, card.caste),
               _row(l10n.familyTypeLabel, card.familyType),
               _row(l10n.languageLabel, card.language),
             ]),
@@ -234,6 +301,8 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
               _ContactCard(contact: detail.contact!, interestId: detail.interestId)
             else if (detail.interestStatus == 'accepted')
               Center(child: Text('✅ ${l10n.nikahYouAreConnected}', style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.green)))
+            else if (receivedPending)
+              _respondButtons(l10n)
             else if (detail.isMineSent)
               Center(
                 child: Text(
@@ -251,6 +320,49 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
         ),
       ),
       ),
+    );
+  }
+
+  Widget _receivedInterestCard(AppLocalizations l10n) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.pink.shade50,
+        border: Border.all(color: Colors.pink.shade200),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.favorite, color: Colors.pink.shade400),
+          const SizedBox(width: 10),
+          Expanded(child: Text(l10n.nikahReceivedInterestNote, style: const TextStyle(fontWeight: FontWeight.w600))),
+        ],
+      ),
+    );
+  }
+
+  Widget _respondButtons(AppLocalizations l10n) {
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: _responding ? null : () => _respond(true),
+            icon: const Icon(Icons.check, size: 18),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.acceptLabel, maxLines: 1)),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: _responding ? null : () => _respond(false),
+            icon: const Icon(Icons.close, size: 18),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.declineLabel, maxLines: 1)),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+          ),
+        ),
+      ],
     );
   }
 

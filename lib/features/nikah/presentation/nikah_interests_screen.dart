@@ -93,6 +93,14 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
     }
   }
 
+  // Accept/decline can also happen on the profile screen, so refresh the
+  // list when coming back from it.
+  Future<void> _openProfile(int? profileId) async {
+    if (profileId == null) return;
+    await context.push('/nikah/profile/$profileId');
+    if (mounted) _load();
+  }
+
   Future<void> _cancel(int interestId) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
@@ -175,7 +183,7 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
             color: inactive ? Colors.grey.shade100 : null,
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
-              onTap: inactive ? null : () => context.push('/nikah/profile/${interest.profileId}'),
+              onTap: inactive ? null : () => _openProfile(interest.profileId),
               child: Opacity(
                 opacity: inactive ? 0.6 : 1,
                 child: Padding(
@@ -200,7 +208,11 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                                 Text(
                                   interest.unavailable || interest.blocked
                                       ? l10n.nikahProfileUnavailableMessage
-                                      : (interest.name ?? '${interest.age ?? '?'} yrs • ${interest.city ?? ''}'),
+                                      : (interest.name ??
+                                          [
+                                            if (interest.age != null) l10n.nikahAgeYearsOld(interest.age!),
+                                            if ((interest.city ?? '').isNotEmpty) interest.city!,
+                                          ].join(' • ')),
                                   style: const TextStyle(fontWeight: FontWeight.w700),
                                 ),
                                 if (!interest.unavailable && !interest.blocked && interest.profession != null)
@@ -212,15 +224,26 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                           ),
                         ],
                       ),
+                      if (!inactive && interest.profileId != null) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.tonalIcon(
+                            onPressed: () => _openProfile(interest.profileId),
+                            icon: const Icon(Icons.person_search, size: 18),
+                            label: Text(l10n.nikahViewFullProfileButton),
+                          ),
+                        ),
+                      ],
                       if (showActions && pendingAndActive) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
                                 onPressed: () => _respond(interest.interestId, true),
                                 icon: const Icon(Icons.check, size: 18),
-                                label: Text(l10n.acceptLabel),
+                                label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.acceptLabel, maxLines: 1)),
                                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600),
                               ),
                             ),
@@ -229,7 +252,7 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                               child: OutlinedButton.icon(
                                 onPressed: () => _respond(interest.interestId, false),
                                 icon: const Icon(Icons.close, size: 18),
-                                label: Text(l10n.declineLabel),
+                                label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.declineLabel, maxLines: 1)),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.red.shade700,
                                   side: BorderSide(color: Colors.red.shade200),
