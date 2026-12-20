@@ -192,6 +192,11 @@ class _NikahCounselorPickerScreenState extends ConsumerState<NikahCounselorPicke
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Owner (20 Dec 2026): the person first, then package + payment.
+        if (widget.pendingPackage == null) ...[
+          Text(l10n.nikahCounselorFirstStepsMessage, style: TextStyle(color: Colors.grey.shade800, fontWeight: FontWeight.w600, height: 1.5)),
+          const SizedBox(height: 8),
+        ],
         Text(
           l10n.nikahCounselorIntroMessage,
           style: TextStyle(color: Colors.grey.shade600, fontSize: 13),

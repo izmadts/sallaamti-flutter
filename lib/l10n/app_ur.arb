@@ -1340,5 +1340,15 @@
   "nikahLivesWithLabel": "کس کے ساتھ رہتے ہیں",
   "nikahInterestAcceptedMessage": "دلچسپی قبول کر لی گئی",
   "nikahInterestDeclinedMessage": "دلچسپی رد کر دی گئی",
-  "nikahCustomerServiceTag": "سلامتی کسٹمر سروس"
+  "nikahCustomerServiceTag": "سلامتی کسٹمر سروس",
+  "nikahCounselorFirstStepsMessage": "پہلا قدم: نکاح کونسلر یا کسٹمر سروس منتخب کریں۔ دوسرا قدم: پیکج منتخب کریں اور ادائیگی بھیجیں۔",
+  "nikahYouChoseLabel": "آپ نے منتخب کیا",
+  "nikahStepTwoPackageMessage": "دوسرا قدم: پیکج منتخب کریں اور ادائیگی بھیجیں۔",
+  "nikahCancelChoiceButton": "غلطی سے منتخب ہو گیا؟ منسوخ کریں",
+  "nikahCancelChoiceTitle": "{name} کو منسوخ کریں؟",
+  "nikahCancelChoiceMessage": "{name} ہٹا دیے جائیں گے۔ ابھی کوئی ادائیگی نہیں ہوئی۔ آپ کسی اور کو منتخب کر سکتے ہیں یا صرف منسوخ کر سکتے ہیں۔",
+  "nikahKeepChoice": "رہنے دیں",
+  "nikahChooseSomeoneElse": "کوئی اور منتخب کریں",
+  "nikahJustCancel": "صرف منسوخ کریں",
+  "nikahChoiceCancelledMessage": "آپ کا انتخاب منسوخ کر دیا گیا۔"
 }

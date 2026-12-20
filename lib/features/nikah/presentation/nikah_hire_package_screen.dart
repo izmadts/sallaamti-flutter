@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/authed_avatar.dart';
 import '../../../shared/widgets/image_pick_field.dart';
 import '../../../shared/widgets/required_label.dart';
 import '../data/nikah_hire_repository.dart';
@@ -46,6 +47,8 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
   bool _submitted = false;
   bool _releasing = false;
   String? _error;
+  // The counselor/CSR the member already chose (picker-first flow).
+  NikahCounselorSummary? _chosen;
 
   @override
   void initState() {
@@ -95,6 +98,13 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
     try {
       final repo = ref.read(nikahHireRepositoryProvider);
       final result = await repo.packages();
+      if (!widget.beforeCounselor) {
+        try {
+          _chosen = (await repo.myLead())?.counselor;
+        } catch (_) {
+          // Only for the "you chose" card; the package form works without it.
+        }
+      }
       setState(() {
         _packages = result.packages;
         _paymentInstructions = result.paymentInstructions;
@@ -118,25 +128,36 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
   // it. No payment-status check needed here, unlike that screen's
   // canRelease — reaching this screen at all means nothing's been
   // submitted yet for this lead.
+  // Owner (20 Dec 2026): a CSR/NC picked by mistake can be cancelled, then
+  // the member picks someone else or simply stops.
   Future<void> _release() async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final name = _chosen?.name ?? l10n.nikahYourCounselorFallback;
+    final choice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.nikahChooseDifferentCounselorTitle),
-        content: Text(l10n.nikahChooseDifferentCounselorMessage),
+        title: Text(l10n.nikahCancelChoiceTitle(name)),
+        content: Text(l10n.nikahCancelChoiceMessage(name)),
+        actionsOverflowDirection: VerticalDirection.up,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.nikahGoBack)),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.nikahKeepChoice)),
+          TextButton(onPressed: () => Navigator.pop(context, 'cancel'), child: Text(l10n.nikahJustCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, 'other'), child: Text(l10n.nikahChooseSomeoneElse)),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (choice == null) return;
 
     setState(() => _releasing = true);
     try {
       await ref.read(nikahHireRepositoryProvider).release();
-      if (mounted) context.go('/nikah');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.nikahChoiceCancelledMessage)));
+      if (choice == 'other') {
+        context.pushReplacement('/nikah/counselor/pick');
+      } else {
+        context.go('/nikah');
+      }
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
     } catch (_) {
@@ -262,6 +283,15 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
                       if (widget.beforeCounselor) ...[
                         Text(l10n.nikahPackageFirstStepsMessage, style: TextStyle(color: Colors.grey.shade700, height: 1.5)),
                         const SizedBox(height: 16),
+                      ] else ...[
+                        _ChosenCard(
+                          chosen: _chosen,
+                          releasing: _releasing,
+                          onCancel: _release,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(l10n.nikahStepTwoPackageMessage, style: TextStyle(color: Colors.grey.shade800, fontWeight: FontWeight.w600, height: 1.5)),
+                        const SizedBox(height: 12),
                       ],
                       for (final package in _packages) _PackageOption(
                         package: package,
@@ -356,6 +386,65 @@ class _NikahHirePackageScreenState extends ConsumerState<NikahHirePackageScreen>
                   ),
                 ),
         ),
+      ),
+    );
+  }
+}
+
+// "You chose X" with a red cancel button, so a mistaken pick is easy to undo.
+class _ChosenCard extends StatelessWidget {
+  final NikahCounselorSummary? chosen;
+  final bool releasing;
+  final VoidCallback onCancel;
+  const _ChosenCard({required this.chosen, required this.releasing, required this.onCancel});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: primary.withValues(alpha: 0.06),
+        border: Border.all(color: primary.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              AuthedAvatar(
+                url: chosen?.avatar,
+                radius: 24,
+                backgroundColor: primary.withValues(alpha: 0.12),
+                fallback: const Icon(Icons.person),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.nikahYouChoseLabel, style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+                    Text(chosen?.name ?? l10n.nikahYourCounselorFallback, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red.shade700,
+              side: BorderSide(color: Colors.red.shade300),
+            ),
+            onPressed: releasing ? null : onCancel,
+            icon: releasing
+                ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.close, size: 18),
+            label: Text(l10n.nikahCancelChoiceButton),
+          ),
+        ],
       ),
     );
   }

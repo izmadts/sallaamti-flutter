@@ -1434,5 +1434,17 @@
   "nikahLivesWithLabel": "Lives with",
   "nikahInterestAcceptedMessage": "Interest accepted",
   "nikahInterestDeclinedMessage": "Interest declined",
-  "nikahCustomerServiceTag": "Sallaamti Customer Service"
+  "nikahCustomerServiceTag": "Sallaamti Customer Service",
+  "nikahCounselorFirstStepsMessage": "Step 1: choose a Nikah Counselor or Customer Service. Step 2: choose a package and send the payment.",
+  "nikahYouChoseLabel": "You chose",
+  "nikahStepTwoPackageMessage": "Step 2: choose a package and send the payment.",
+  "nikahCancelChoiceButton": "Chose by mistake? Cancel",
+  "nikahCancelChoiceTitle": "Cancel {name}?",
+  "@nikahCancelChoiceTitle": { "placeholders": { "name": { "type": "String" } } },
+  "nikahCancelChoiceMessage": "{name} will be removed. Nothing has been paid yet. You can choose someone else, or just cancel.",
+  "@nikahCancelChoiceMessage": { "placeholders": { "name": { "type": "String" } } },
+  "nikahKeepChoice": "Keep",
+  "nikahChooseSomeoneElse": "Choose someone else",
+  "nikahJustCancel": "Just cancel",
+  "nikahChoiceCancelledMessage": "Your choice has been cancelled."
 }
