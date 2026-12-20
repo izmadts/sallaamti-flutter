@@ -15,8 +15,10 @@ class NikahCounselor {
   final String? tier;
   final String? city;
   final String? gender;
+  // Sallaamti customer service staff (20 Dec 2026), listed with the counselors.
+  final bool isCustomerService;
 
-  NikahCounselor({required this.id, required this.name, this.avatar, this.bio, this.tier, this.city, this.gender});
+  NikahCounselor({required this.id, required this.name, this.avatar, this.bio, this.tier, this.city, this.gender, this.isCustomerService = false});
 
   factory NikahCounselor.fromJson(Map<String, dynamic> json) => NikahCounselor(
         id: json['id'] as int,
@@ -26,6 +28,7 @@ class NikahCounselor {
         tier: json['tier'] as String?,
         city: json['city'] as String?,
         gender: json['gender'] as String?,
+        isCustomerService: json['is_customer_service'] == true,
       );
 }
 

@@ -1339,5 +1339,6 @@
   "nikahChildrenLabel": "بچے",
   "nikahLivesWithLabel": "کس کے ساتھ رہتے ہیں",
   "nikahInterestAcceptedMessage": "دلچسپی قبول کر لی گئی",
-  "nikahInterestDeclinedMessage": "دلچسپی رد کر دی گئی"
+  "nikahInterestDeclinedMessage": "دلچسپی رد کر دی گئی",
+  "nikahCustomerServiceTag": "سلامتی کسٹمر سروس"
 }

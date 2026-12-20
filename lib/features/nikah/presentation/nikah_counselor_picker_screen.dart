@@ -219,7 +219,15 @@ class _NikahCounselorPickerScreenState extends ConsumerState<NikahCounselorPicke
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(counselor.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            Text('${_tierBadges[counselor.tier] ?? '🥉'} ${_tierLabels(l10n)[counselor.tier] ?? l10n.nikahTierNikahCounselor}', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                            if (counselor.isCustomerService)
+                              Container(
+                                margin: const EdgeInsets.only(top: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(color: Colors.teal.shade600, borderRadius: BorderRadius.circular(20)),
+                                child: Text('🎧 ${l10n.nikahCustomerServiceTag}', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+                              )
+                            else
+                              Text('${_tierBadges[counselor.tier] ?? '🥉'} ${_tierLabels(l10n)[counselor.tier] ?? l10n.nikahTierNikahCounselor}', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                             if ((counselor.city ?? '').isNotEmpty || (counselor.gender ?? '').isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
