@@ -132,7 +132,7 @@ class CounselingBookingInfo {
         isAnonymous: json['is_anonymous'] as bool? ?? false,
         isUrgent: json['is_urgent'] as bool? ?? false,
         contactMethod: json['contact_method'] as String?,
-        scheduledAt: DateTime.parse(json['scheduled_at'] as String),
+        scheduledAt: _wallClock(json['scheduled_at'] as String),
         durationMinutes: _asInt(json['duration_minutes']) ?? 30,
         meetingLink: json['meeting_link'] as String?,
         counselor: json['counselor'] != null ? CounselingPerson.fromJson(Map<String, dynamic>.from(json['counselor'] as Map)) : null,
@@ -145,6 +145,16 @@ class CounselingBookingInfo {
             ? (json['responses'] as List).map((e) => SupportQueryResponse.fromJson(Map<String, dynamic>.from(e as Map))).toList()
             : const [],
       );
+}
+
+// A session's scheduled_at is saved as Pakistan wall-clock time (the website
+// and the slot list both work that way), but the API serialises it with a
+// "Z". Read as UTC, toLocal() then showed the session 5 hours late. Keep the
+// wall-clock digits as a local time instead.
+DateTime _wallClock(String value) {
+  final parsed = DateTime.parse(value);
+  if (!parsed.isUtc) return parsed;
+  return DateTime(parsed.year, parsed.month, parsed.day, parsed.hour, parsed.minute, parsed.second);
 }
 
 class CounselingRepository {
