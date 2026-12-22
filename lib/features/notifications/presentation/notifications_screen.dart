@@ -35,6 +35,10 @@ class NotificationsScreen extends ConsumerWidget {
       'quran_class_assigned' => Icons.groups_outlined,
       'quran_payment_confirmed' => Icons.check_circle_outline,
       'quran_class_link_posted' => Icons.videocam_outlined,
+      'nikah_new_match' => Icons.person_search_outlined,
+      'wall_comment' => Icons.mode_comment_outlined,
+      'wall_reaction' => Icons.volunteer_activism_outlined,
+      'question_answered' => Icons.question_answer_outlined,
       _ => Icons.notifications_outlined,
     };
   }

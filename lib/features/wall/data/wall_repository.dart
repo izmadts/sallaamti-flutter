@@ -284,6 +284,13 @@ class WallRepository {
     return data['is_saved'] as bool;
   }
 
+  // One post or dua (GET /wall/{type}/{id}), for a notification that
+  // opens exactly that item.
+  Future<WallItem> item(String type, int id) async {
+    final data = await _client.get('/wall/$type/$id');
+    return WallItem.fromJson(Map<String, dynamic>.from(data['item'] as Map));
+  }
+
   Future<List<WallComment>> comments(String type, int id) async {
     final data = await _client.get('/wall/$type/$id/comments');
     return (data['comments'] as List).map((e) => WallComment.fromJson(Map<String, dynamic>.from(e as Map))).toList();

@@ -90,19 +90,80 @@ const _counselingBookingTypes = {
 
 // [data] is the FCM push's full data payload (may be empty/absent for an
 // in-app-list tap, which only ever has [url]/[type]).
+// The exact Wall post/dua a notification is about (owner, 22 Dec 2026:
+// "exactly usi post per land karain"), or null when the payload predates
+// these ids — then the caller falls back to the whole feed. Newer payloads
+// send wall_type/wall_id; older rows still carry their own ids
+// (dua_id, community_post_id, reactable_type+reactable_id).
+String? _wallItemRoute(String? type, Map<String, dynamic> data) {
+  String? kind = data['wall_type']?.toString();
+  String? id = data['wall_id']?.toString();
+  if (id == null || id.isEmpty) {
+    if (data['dua_id'] != null) {
+      kind = 'dua';
+      id = data['dua_id'].toString();
+    } else if (data['community_post_id'] != null) {
+      kind = 'post';
+      id = data['community_post_id'].toString();
+    } else if (data['reactable_id'] != null) {
+      final cls = data['reactable_type']?.toString() ?? '';
+      kind = cls.endsWith('DuaRequest') ? 'dua' : (cls.endsWith('CommunityPost') ? 'post' : null);
+      id = data['reactable_id'].toString();
+    }
+  }
+  if ((kind != 'dua' && kind != 'post') || id == null || int.tryParse(id) == null) return null;
+  return '/wall/item/$kind/$id${type == 'wall_comment' ? '?comments=1' : ''}';
+}
+
+// Booking notices sent to the member about their own booking open that
+// booking; requested/reassigned can go to the counselor side, so those
+// stay on the list.
+const _counselingBookingDetailTypes = {
+  'counseling_booking_confirmed',
+  'counseling_booking_cancelled',
+  'counseling_booking_reminder',
+};
+
 String? resolveNotificationRoute({String? url, String? type, Map<String, dynamic> data = const {}}) {
   // A son/daughter account's notification copied to the parent.
   if (type == 'child_account') return '/family';
+  // The monthly fee notice opens that admission's own fee screen.
+  if (type == 'quran_fee_due') {
+    final courseId = int.tryParse(data['course_id']?.toString() ?? '');
+    final admissionId = int.tryParse(data['admission_id']?.toString() ?? '');
+    if (courseId != null && admissionId != null) return '/quran-live/$courseId/subscribe/$admissionId';
+  }
   if (_quranLiveTypes.contains(type)) return '/quran-live/my-class';
   if (_nikahPaymentTypes.contains(type)) return '/nikah/payment';
   if (_nikahMatchmakingTypes.contains(type)) return '/nikah/matchmaking';
-  if (_wallTypes.contains(type)) return '/wall';
+  // A new verified profile that fits my preferences (22 Dec 2026): open
+  // it when I can already view profiles, else the step I still need.
+  if (type == 'nikah_new_match') {
+    final state = data['state']?.toString();
+    final profileId = int.tryParse(data['profile_id']?.toString() ?? '');
+    if (state == 'can_view' && profileId != null) return '/nikah/profile/$profileId';
+    if (state == 'needs_payment') return '/nikah/payment';
+    return '/nikah';
+  }
+  if (_wallTypes.contains(type) || type == 'community_announcement') {
+    final itemRoute = _wallItemRoute(type, data);
+    if (itemRoute != null) return itemRoute;
+    return type == 'community_announcement' ? '/wall?tag=Announcement' : '/wall';
+  }
   if (_nikahStatusTypes.contains(type)) return '/nikah';
   if (_donationTypes.contains(type)) return '/donate';
+  if (_counselingBookingDetailTypes.contains(type)) {
+    final bookingId = int.tryParse(data['booking_id']?.toString() ?? '');
+    // for_member: a reminder also goes to the counselor, whose copy must
+    // not open the member-only booking screen.
+    if (bookingId != null && data['for_member']?.toString() == '1') return '/counseling/bookings/$bookingId';
+  }
   if (_counselingBookingTypes.contains(type)) return '/counseling/bookings';
   if (_certificateTypes.contains(type)) return '/learning/certificates';
-  if (type == 'community_announcement') return '/wall?tag=Announcement';
-  if (type == 'question_answered') return '/qa';
+  if (type == 'question_answered') {
+    final questionId = int.tryParse(data['question_id']?.toString() ?? '');
+    return questionId != null ? '/qa?question=$questionId' : '/qa';
+  }
   // Follow and badges (levels plan, Phase 2): the other member's profile,
   // the requests list, or your own profile for a badge.
   if (type == 'member_follow' || type == 'member_accepted' || type == 'badge_awarded') {

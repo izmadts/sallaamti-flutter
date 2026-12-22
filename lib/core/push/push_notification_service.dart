@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -62,6 +63,16 @@ final _localNotifications = FlutterLocalNotificationsPlugin();
 Future<void> initLocalNotifications() async {
   await _localNotifications.initialize(
     const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+    // Tapping a push that arrived while the app was open (shown by
+    // _showForegroundNotification below) opens the same exact screen as a
+    // system-tray tap; it used to do nothing (22 Dec 2026).
+    onDidReceiveNotificationResponse: (response) {
+      final payload = response.payload;
+      if (payload == null || payload.isEmpty) return;
+      try {
+        _navigateFromPushData(Map<String, dynamic>.from(jsonDecode(payload) as Map));
+      } catch (_) {}
+    },
   );
 
   final androidPlugin = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -109,6 +120,7 @@ void _showForegroundNotification(RemoteMessage message) {
         enableVibration: channel.enableVibration,
       ),
     ),
+    payload: jsonEncode(message.data),
   );
 }
 

@@ -11,7 +11,10 @@ import '../domain/question.dart';
 import 'ask_question_sheet.dart';
 
 class QaScreen extends ConsumerStatefulWidget {
-  const QaScreen({super.key});
+  // A "your question was answered" notification opens My Questions with
+  // that question already expanded (owner, 22 Dec 2026).
+  final int? focusQuestionId;
+  const QaScreen({super.key, this.focusQuestionId});
 
   @override
   ConsumerState<QaScreen> createState() => _QaScreenState();
@@ -26,7 +29,8 @@ class _QaScreenState extends ConsumerState<QaScreen> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 2, vsync: this, initialIndex: widget.focusQuestionId != null ? 1 : 0);
+    _expandedId = widget.focusQuestionId;
     _load();
   }
 

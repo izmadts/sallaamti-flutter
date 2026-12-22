@@ -47,6 +47,7 @@ import '../../features/community/presentation/post_detail_screen.dart';
 import '../../features/community/presentation/posts_screen.dart';
 import '../../features/community/presentation/testimonial_compose_screen.dart';
 import '../../features/community/presentation/testimonials_screen.dart';
+import '../../features/counseling/presentation/counseling_booking_detail_screen.dart';
 import '../../features/counseling/presentation/counseling_bookings_screen.dart';
 import '../../features/counseling/presentation/counseling_screen.dart';
 import '../../features/donation/presentation/donation_screen.dart';
@@ -73,6 +74,7 @@ import '../../features/quran_live/presentation/quran_live_my_class_screen.dart';
 import '../../features/quran_live/presentation/quran_live_my_progress_screen.dart';
 import '../../features/quran_live/presentation/quran_live_subscribe_screen.dart';
 import '../../features/volunteer/presentation/volunteer_screen.dart';
+import '../../features/wall/presentation/wall_item_screen.dart';
 import '../../features/wall/presentation/wall_screen.dart';
 import '../../shared/modules.dart';
 import '../state/locale_controller.dart';
@@ -178,8 +180,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/wall',
         builder: (context, state) => WallScreen(initialTag: state.uri.queryParameters['tag']),
       ),
+      // One Wall post or dua, opened from its comment/reaction/new-post
+      // notification (owner, 22 Dec 2026). ?comments=1 also opens its
+      // comments, for a comment notification.
+      GoRoute(
+        path: '/wall/item/:type/:id',
+        builder: (context, state) => WallItemScreen(
+          type: state.pathParameters['type']!,
+          id: int.parse(state.pathParameters['id']!),
+          openComments: state.uri.queryParameters['comments'] == '1',
+        ),
+      ),
       GoRoute(path: '/counseling', builder: (context, state) => const CounselingScreen()),
       GoRoute(path: '/counseling/bookings', builder: (context, state) => const CounselingBookingsScreen()),
+      GoRoute(
+        path: '/counseling/bookings/:id',
+        builder: (context, state) => CounselingBookingDetailScreen(bookingId: int.parse(state.pathParameters['id']!)),
+      ),
       GoRoute(path: '/quran-hub', builder: (context, state) => const QuranHubScreen()),
       GoRoute(path: '/quran-live', builder: (context, state) => const QuranLiveCoursesScreen()),
       GoRoute(path: '/quran-live/my-class', builder: (context, state) => const QuranLiveMyClassScreen()),
@@ -231,7 +248,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/community/testimonials/compose',
         builder: (context, state) => TestimonialComposeScreen(existing: state.extra as MemberTestimonial?),
       ),
-      GoRoute(path: '/qa', builder: (context, state) => const QaScreen()),
+      GoRoute(
+        path: '/qa',
+        builder: (context, state) => QaScreen(focusQuestionId: int.tryParse(state.uri.queryParameters['question'] ?? '')),
+      ),
       // «سلامتی کا سفر» (owner, 2 Dec 2026)
       GoRoute(path: '/journey', builder: (context, state) => const JourneyScreen()),
       // Public profile, follow and privacy (levels plan, Phase 2)
