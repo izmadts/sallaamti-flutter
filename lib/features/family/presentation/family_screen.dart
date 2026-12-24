@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -198,7 +199,7 @@ class _AddChildFormState extends ConsumerState<_AddChildForm> {
             name: _name.text.trim(),
             gender: _gender!,
             email: _email.text.trim(),
-            phone: _phone.text.trim(),
+            phone: normalizePhone(_phone.text) ?? _phone.text.trim(),
           );
       if (!mounted) return;
       _name.clear();
@@ -254,6 +255,7 @@ class _AddChildFormState extends ConsumerState<_AddChildForm> {
             TextField(
               controller: _phone,
               keyboardType: TextInputType.phone,
+              inputFormatters: [PhoneInputFormatter()],
               decoration: InputDecoration(labelText: l10n.familyPhoneOptional, hintText: '03XXXXXXXXX', errorText: _fieldErrors['phone']),
             ),
             const SizedBox(height: 6),

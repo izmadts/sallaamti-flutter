@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/input/smart_input.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/module_themes.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -126,7 +127,7 @@ class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
     try {
       await ref.read(nikahControllerProvider.notifier).save({
         'guardian_name': _guardianNameController.text.trim(),
-        'guardian_contact': _guardianContactController.text.trim(),
+        'guardian_contact': normalizePhone(_guardianContactController.text) ?? _guardianContactController.text.trim(),
         'guardian_relation': relation,
         'caste': _casteController.text.trim(),
         'family_type': _familyType == 'Other' ? _familyTypeOtherController.text.trim() : _familyType,
@@ -192,9 +193,13 @@ class _NikahStep3ScreenState extends ConsumerState<NikahStep3Screen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _guardianContactController,
-              decoration: InputDecoration(label: requiredLabel(l10n.nikahGuardianPhoneLabel)),
+              decoration: InputDecoration(label: requiredLabel(l10n.nikahGuardianPhoneLabel), helperText: l10n.phoneFormatHint),
               keyboardType: TextInputType.phone,
-              validator: required,
+              inputFormatters: [PhoneInputFormatter()],
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? required(v)
+                  : (normalizePhone(v) == null ? l10n.phoneInvalidMessage : null),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(

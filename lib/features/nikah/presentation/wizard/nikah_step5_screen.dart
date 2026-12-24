@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/module_themes.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../../shared/input/smart_input.dart';
 import '../../../../shared/widgets/image_pick_field.dart';
 import '../../../../shared/widgets/required_label.dart';
 import '../../../../shared/widgets/step_wizard_scaffold.dart';
@@ -76,7 +77,7 @@ class _NikahStep5ScreenState extends ConsumerState<NikahStep5Screen> {
       if (_photo != null) files['photo'] = _photo!;
 
       await ref.read(nikahControllerProvider.notifier).save({
-        'cnic_number': _cnicController.text.trim(),
+        'cnic_number': normalizeCnic(_cnicController.text) ?? _cnicController.text.trim(),
         'allow_photo_sharing': _allowPhotoSharing,
         'visibility': _visibility,
       }, files: files);
@@ -125,7 +126,15 @@ class _NikahStep5ScreenState extends ConsumerState<NikahStep5Screen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _cnicController,
-              decoration: InputDecoration(labelText: l10n.nikahCnicOptionalLabel),
+              keyboardType: TextInputType.number,
+              inputFormatters: [CnicInputFormatter()],
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (v) => (v == null || v.trim().isEmpty || normalizeCnic(v) != null) ? null : l10n.cnicInvalidMessage,
+              decoration: InputDecoration(
+                labelText: l10n.nikahCnicOptionalLabel,
+                hintText: '12345-1234567-1',
+                helperText: l10n.cnicFormatHint,
+              ),
             ),
             const SizedBox(height: 24),
             Text(l10n.nikahYourPhotoTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

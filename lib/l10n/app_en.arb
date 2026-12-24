@@ -1446,5 +1446,11 @@
   "nikahKeepChoice": "Keep",
   "nikahChooseSomeoneElse": "Choose someone else",
   "nikahJustCancel": "Just cancel",
-  "nikahChoiceCancelledMessage": "Your choice has been cancelled."
+  "nikahChoiceCancelledMessage": "Your choice has been cancelled.",
+  "pickerDone": "Done",
+  "phoneFormatHint": "e.g. 0300 1234567 or +44 7700 900123",
+  "phoneInvalidMessage": "Please enter a correct mobile number (Pakistan: 03XX XXXXXXX; abroad: with the country code, e.g. +44)",
+  "cnicFormatHint": "13 digits, dashes are added for you",
+  "cnicInvalidMessage": "CNIC must have 13 digits",
+  "nameInvalidMessage": "Please enter a name of at least 3 letters"
 }

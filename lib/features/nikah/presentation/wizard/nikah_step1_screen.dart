@@ -9,6 +9,7 @@ import '../../../../core/data/country_states_repository.dart';
 import '../../../../core/theme/module_themes.dart';
 import '../../../auth/state/auth_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../../shared/input/smart_input.dart';
 import '../../../../shared/widgets/async_searchable_picker.dart';
 import '../../../../shared/widgets/required_label.dart';
 import '../../../../shared/widgets/step_wizard_scaffold.dart';
@@ -127,13 +128,15 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
 
   Future<void> _pickDateOfBirth() async {
     final l10n = AppLocalizations.of(context)!;
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dateOfBirth ?? DateTime(now.year - 25, now.month, now.day),
-      firstDate: DateTime(now.year - 100),
-      lastDate: DateTime(now.year - 18, now.month, now.day),
-      helpText: l10n.dateOfBirthLabel,
+    // Owner 24 Dec 2026: day / month / year scroll wheels instead of a
+    // calendar, so nobody struggles with the format and the age is right.
+    final picked = await pickDateOfBirthWheel(
+      context,
+      initial: _dateOfBirth,
+      minAge: 18,
+      maxAge: 100,
+      title: l10n.dateOfBirthLabel,
+      doneLabel: l10n.pickerDone,
     );
     if (picked != null) setState(() => _dateOfBirth = picked);
   }
@@ -343,7 +346,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
                 child: Text(
                   _dateOfBirth == null
                       ? l10n.nikahSelectDateLabel
-                      : '${_dateOfBirth!.year.toString().padLeft(4, '0')}-${_dateOfBirth!.month.toString().padLeft(2, '0')}-${_dateOfBirth!.day.toString().padLeft(2, '0')}',
+                      : '${_dateOfBirth!.day.toString().padLeft(2, '0')}-${_dateOfBirth!.month.toString().padLeft(2, '0')}-${_dateOfBirth!.year}  ·  ${l10n.nikahAgeYearsOld(ageFrom(_dateOfBirth!))}',
                 ),
               ),
             ),
