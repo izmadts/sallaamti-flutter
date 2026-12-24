@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/input/smart_input.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/theme/module_themes.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -191,6 +192,7 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
                   controller: _prefMinAgeController,
                   decoration: InputDecoration(label: requiredLabel(l10n.prefMinAgeLabel)),
                   keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumberFormatters(maxDigits: 2),
                 ),
               ),
               const SizedBox(width: 12),
@@ -199,6 +201,7 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
                   controller: _prefMaxAgeController,
                   decoration: InputDecoration(label: requiredLabel(l10n.prefMaxAgeLabel)),
                   keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumberFormatters(maxDigits: 2),
                 ),
               ),
             ],

@@ -403,6 +403,7 @@ class _NikahStep1ScreenState extends ConsumerState<NikahStep1Screen> {
                   controller: _childrenCountController,
                   decoration: InputDecoration(labelText: l10n.nikahNumberOfChildrenLabel),
                   keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumberFormatters(maxDigits: 2),
                 ),
               ],
               const SizedBox(height: 16),

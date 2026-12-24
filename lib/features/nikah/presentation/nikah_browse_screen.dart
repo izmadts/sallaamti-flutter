@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/storage/secure_store.dart';
 import '../../../core/theme/module_themes.dart';
@@ -868,6 +869,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   controller: _minAgeController,
                   decoration: InputDecoration(labelText: l10n.minAgeLabel),
                   keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumberFormatters(maxDigits: 2),
                 ),
               ),
               const SizedBox(width: 12),
@@ -876,6 +878,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   controller: _maxAgeController,
                   decoration: InputDecoration(labelText: l10n.maxAgeLabel),
                   keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumberFormatters(maxDigits: 2),
                 ),
               ),
             ],
