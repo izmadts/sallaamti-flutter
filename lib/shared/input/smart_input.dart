@@ -8,9 +8,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Turns any way of writing a phone number into one stored format.
+/// Turns any way of writing a phone number into one stored format, the same
+/// one the website uses (LoginLookup::normalizePhone on the server).
 /// Pakistan: 03001234567, 3001234567, 923001234567, +92 300 1234567,
-/// 0092-300-1234567 → +923001234567. Abroad (UK, US, Gulf): +44..., 0044...
+/// 0092-300-1234567 → 03001234567. Abroad (UK, US, Gulf): +44..., 0044...
 /// → +44... . Returns null when it cannot be a real number.
 String? normalizePhone(String? raw) {
   if (raw == null) return null;
@@ -28,7 +29,7 @@ String? normalizePhone(String? raw) {
   }
   if (s.startsWith('92')) {
     // Pakistani mobile: 92 + 3XX + 7 digits.
-    return RegExp(r'^923\d{9}$').hasMatch(s) ? '+$s' : null;
+    return RegExp(r'^923\d{9}$').hasMatch(s) ? '0${s.substring(2)}' : null;
   }
   // Other countries: E.164 allows 8 to 15 digits with the country code.
   return (s.length >= 8 && s.length <= 15) ? '+$s' : null;
