@@ -1356,5 +1356,22 @@
   "phoneInvalidMessage": "درست موبائل نمبر لکھیں (پاکستان: 03XX XXXXXXX، بیرون ملک: ملک کے کوڈ کے ساتھ، جیسے +44)",
   "cnicFormatHint": "13 ہندسے، ڈیش خود لگ جائیں گے",
   "cnicInvalidMessage": "شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے",
-  "nameInvalidMessage": "کم از کم 3 حروف کا نام لکھیں"
+  "nameInvalidMessage": "کم از کم 3 حروف کا نام لکھیں",
+  "certFeeTitle": "سرٹیفکیٹ فیس",
+  "certFeeExplain": "فائنل ٹیسٹ اور سرٹیفکیٹ کی ایک بار کی فیس۔ اسباق مفت ہی رہیں گے۔",
+  "certFeeLockedMessage": "پہلے سرٹیفکیٹ فیس ادا کریں۔ ٹیم کی تصدیق کے بعد فائنل ٹیسٹ کھل جائے گا۔",
+  "certFeeRejected": "آپ کا پچھلا ادائیگی کا ثبوت قبول نہیں ہوا۔",
+  "certFeeWaiting": "آپ کی ادائیگی تصدیق کے لیے ٹیم کے پاس ہے۔ ہم آپ کو بتا دیں گے۔",
+  "certFeePay": "سرٹیفکیٹ فیس ادا کریں",
+  "certFeeSendTo": "فیس ان میں سے کسی ایک اکاؤنٹ میں بھیجیں",
+  "certFeeNoAccounts": "ادائیگی کی تفصیل ابھی موجود نہیں۔ سپورٹ سے رابطہ کریں۔",
+  "certFeeCopied": "کاپی ہو گیا",
+  "certFeeUpload": "ادائیگی کا اسکرین شاٹ اپ لوڈ کریں",
+  "certFeeMethod": "ادائیگی کا طریقہ",
+  "certFeeReference": "ٹرانزیکشن آئی ڈی (اختیاری)",
+  "certFeePickScreenshot": "اسکرین شاٹ منتخب کریں",
+  "certFeeScreenshotReady": "اسکرین شاٹ لگ گیا",
+  "certFeeNeedScreenshot": "ادائیگی کا اسکرین شاٹ لگائیں۔",
+  "certFeeSubmit": "ادائیگی کا ثبوت بھیجیں",
+  "certFeeSent": "ثبوت بھیج دیا گیا۔ ٹیم جلد تصدیق کرے گی۔"
 }

@@ -11,6 +11,7 @@ import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/html_text.dart';
 import '../data/learning_repository.dart';
 import 'learning_widgets.dart';
+import 'certificate_fee_card.dart';
 
 class LearningCourseDetailScreen extends ConsumerStatefulWidget {
   final int courseId;
@@ -252,6 +253,10 @@ class _LearningCourseDetailScreenState extends ConsumerState<LearningCourseDetai
                   },
                 ),
               ),
+          if (course.isEnrolled && detail.feeBlocksFinalTest) ...[
+            const SizedBox(height: 12),
+            CertificateFeeCard(courseId: course.id, fee: detail.certificateFee!, onSubmitted: _reload),
+          ],
           if (detail.finalQuiz != null) ...[
             const SizedBox(height: 12),
             _FinalQuizCard(
