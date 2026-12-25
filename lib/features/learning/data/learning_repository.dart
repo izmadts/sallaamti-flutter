@@ -260,6 +260,8 @@ class LearningCourseDetail {
   // False until an admin approves the course as ready: the final quiz and the
   // certificate stay locked even when every lesson is done.
   final bool completionOpen;
+  // Digital Skills certificate fee (25 Dec 2026): paid before the final test.
+  final CertificateFeeInfo? certificateFee;
 
   LearningCourseDetail({
     required this.course,
@@ -269,7 +271,10 @@ class LearningCourseDetail {
     required this.certificateEligible,
     this.certificate,
     this.completionOpen = true,
+    this.certificateFee,
   });
+
+  bool get feeBlocksFinalTest => certificateFee != null && certificateFee!.required && certificateFee!.status != 'confirmed';
 
   /// Lessons still to mark complete, or whose quiz is not passed yet.
   int get lessonsLeft => lessons.where((l) => !l.isCompleted || (l.quiz != null && !l.quiz!.passed)).length;
@@ -278,6 +283,7 @@ class LearningCourseDetail {
   /// generic "finish every lesson" line is all there is to say.
   String? lockedReason(AppLocalizations l10n) {
     if (!completionOpen) return l10n.learningCourseNotOpenMessage;
+    if (feeBlocksFinalTest) return l10n.certFeeLockedMessage;
     final left = lessonsLeft;
     return left > 0 ? l10n.learningLessonsLeftMessage(left) : null;
   }
@@ -296,7 +302,49 @@ class LearningCourseDetail {
             ? LearningCertificate.fromJson(Map<String, dynamic>.from(json['certificate'] as Map))
             : null,
         completionOpen: json['completion_open'] as bool? ?? true,
+        certificateFee: CertificateFeeInfo.tryParse(json['certificate_fee']),
       );
+}
+
+class CertificateFeeAccount {
+  final String method;
+  final String label;
+  final String? number;
+  final String? iban;
+  final String? title;
+  CertificateFeeAccount({required this.method, required this.label, this.number, this.iban, this.title});
+  factory CertificateFeeAccount.fromJson(Map<String, dynamic> j) => CertificateFeeAccount(
+        method: '${j['method'] ?? ''}',
+        label: '${j['label'] ?? ''}',
+        number: j['number']?.toString(),
+        iban: j['iban']?.toString(),
+        title: j['title']?.toString(),
+      );
+}
+
+class CertificateFeeInfo {
+  final bool required;
+  final int amount;
+  /// not_required / unpaid / submitted / confirmed / rejected
+  final String status;
+  final String? rejectionReason;
+  final List<CertificateFeeAccount> accounts;
+  CertificateFeeInfo({required this.required, required this.amount, required this.status, this.rejectionReason, this.accounts = const []});
+
+  static CertificateFeeInfo? tryParse(dynamic json) {
+    if (json is! Map) return null;
+    final j = Map<String, dynamic>.from(json);
+    final amount = j['amount'];
+    return CertificateFeeInfo(
+      required: j['required'] == true,
+      amount: amount is num ? amount.toInt() : int.tryParse('$amount') ?? 0,
+      status: '${j['status'] ?? 'not_required'}',
+      rejectionReason: j['rejection_reason']?.toString(),
+      accounts: (j['accounts'] is List)
+          ? (j['accounts'] as List).whereType<Map>().map((e) => CertificateFeeAccount.fromJson(Map<String, dynamic>.from(e))).toList()
+          : const [],
+    );
+  }
 }
 
 class LearningLessonDetail {
@@ -384,6 +432,15 @@ class LearningRepository {
   Future<LearningCourseDetail> courseDetail(int courseId) async {
     final data = await _client.get('/learning/courses/$courseId');
     return LearningCourseDetail.fromJson(data);
+  }
+
+  Future<void> submitCertificateFee(int courseId, {required String method, String? reference, required File screenshot}) async {
+    await _client.postMultipart('/learning/courses/$courseId/certificate-fee', fields: {
+      'payment_method': method,
+      if (reference != null && reference.isNotEmpty) 'payment_reference': reference,
+    }, files: {
+      'payment_screenshot': screenshot,
+    });
   }
 
   Future<String> enroll(int courseId) async {
