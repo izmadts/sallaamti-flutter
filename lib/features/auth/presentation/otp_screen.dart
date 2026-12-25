@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/error_banner.dart';
@@ -48,7 +49,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
     try {
       final purpose = await ref.read(authControllerProvider.notifier).requestOtp(
-            phone: _phoneController.text.trim(),
+            phone: normalizePhone(_phoneController.text) ?? _phoneController.text.trim(),
             email: _emailController.text.trim(),
             name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
           );
@@ -79,7 +80,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
     try {
       await ref.read(authControllerProvider.notifier).verifyOtp(
-            phone: _phoneController.text.trim(),
+            phone: normalizePhone(_phoneController.text) ?? _phoneController.text.trim(),
             code: _codeController.text.trim(),
             email: _emailController.text.trim(),
             name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
@@ -145,9 +146,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   List<Widget> _requestStepFields(AppLocalizations l10n) => [
         TextFormField(
           controller: _phoneController,
-          decoration: InputDecoration(labelText: l10n.phoneNumber),
+          decoration: InputDecoration(labelText: l10n.phoneNumber, helperText: l10n.phoneFormatHint),
           keyboardType: TextInputType.phone,
-          validator: (v) => (v == null || v.trim().isEmpty) ? l10n.fieldRequired : null,
+          inputFormatters: [PhoneInputFormatter()],
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? l10n.fieldRequired
+              : (normalizePhone(v) == null ? l10n.phoneInvalidMessage : null),
         ),
         const SizedBox(height: 16),
         TextFormField(

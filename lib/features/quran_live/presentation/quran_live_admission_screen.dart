@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/data/country_states_repository.dart';
 import '../../../core/theme/module_themes.dart';
@@ -147,7 +148,7 @@ class _QuranLiveAdmissionScreenState extends ConsumerState<QuranLiveAdmissionScr
       final admission = await ref.read(quranLiveRepositoryProvider).storeAdmission(
             courseId: widget.courseId,
             guardianName: _guardianNameController.text.trim(),
-            whatsappNumber: _whatsappController.text.trim(),
+            whatsappNumber: normalizePhone(_whatsappController.text) ?? _whatsappController.text.trim(),
             country: _country,
             cityState: _cityStateController.text.trim().isEmpty ? null : _cityStateController.text.trim(),
             studentName: _studentNameController.text.trim(),
@@ -300,7 +301,10 @@ class _ParentStep extends ConsumerWidget {
         TextFormField(
           controller: whatsappController,
           keyboardType: TextInputType.phone,
-          decoration: InputDecoration(label: requiredLabel(l10n.quranLiveWhatsappNumberLabel), hintText: '+92 3XX XXXXXXX'),
+          inputFormatters: [PhoneInputFormatter()],
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (v) => (v == null || v.trim().isEmpty || normalizePhone(v) != null) ? null : l10n.phoneInvalidMessage,
+          decoration: InputDecoration(label: requiredLabel(l10n.quranLiveWhatsappNumberLabel), hintText: '0300 1234567', helperText: l10n.phoneFormatHint),
         ),
         const SizedBox(height: 16),
         countryStatesAsync.when(

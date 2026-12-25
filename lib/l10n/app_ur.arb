@@ -1350,5 +1350,11 @@
   "nikahKeepChoice": "رہنے دیں",
   "nikahChooseSomeoneElse": "کوئی اور منتخب کریں",
   "nikahJustCancel": "صرف منسوخ کریں",
-  "nikahChoiceCancelledMessage": "آپ کا انتخاب منسوخ کر دیا گیا۔"
+  "nikahChoiceCancelledMessage": "آپ کا انتخاب منسوخ کر دیا گیا۔",
+  "pickerDone": "ٹھیک ہے",
+  "phoneFormatHint": "مثلاً 0300 1234567 یا بیرون ملک +44 7700 900123",
+  "phoneInvalidMessage": "درست موبائل نمبر لکھیں (پاکستان: 03XX XXXXXXX، بیرون ملک: ملک کے کوڈ کے ساتھ، جیسے +44)",
+  "cnicFormatHint": "13 ہندسے، ڈیش خود لگ جائیں گے",
+  "cnicInvalidMessage": "شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے",
+  "nameInvalidMessage": "کم از کم 3 حروف کا نام لکھیں"
 }

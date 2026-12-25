@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/data/city_search_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -132,7 +133,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       final updated = await ref.read(profileRepositoryProvider).update(
             name: _nameController.text.trim(),
             email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-            phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+            phone: _phoneController.text.trim().isEmpty ? null : (normalizePhone(_phoneController.text) ?? _phoneController.text.trim()),
             gender: _gender,
             city: _cityController.text.trim().isEmpty ? null : _cityController.text.trim(),
             avatar: _newAvatar,
@@ -236,7 +237,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     const SizedBox(height: 12),
                     TextFormField(controller: _emailController, decoration: InputDecoration(labelText: l10n.emailLabel), keyboardType: TextInputType.emailAddress),
                     const SizedBox(height: 12),
-                    TextFormField(controller: _phoneController, decoration: InputDecoration(labelText: l10n.phoneLabel), keyboardType: TextInputType.phone),
+                    TextFormField(
+                      controller: _phoneController,
+                      decoration: InputDecoration(labelText: l10n.phoneLabel, helperText: l10n.phoneFormatHint),
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [PhoneInputFormatter()],
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: (v) => (v == null || v.trim().isEmpty || normalizePhone(v) != null) ? null : l10n.phoneInvalidMessage,
+                    ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _gender,
