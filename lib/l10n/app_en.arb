@@ -1469,5 +1469,13 @@
   "certFeeScreenshotReady": "Screenshot added",
   "certFeeNeedScreenshot": "Please add the payment screenshot.",
   "certFeeSubmit": "Submit payment proof",
-  "certFeeSent": "Payment proof sent. Our team will confirm it shortly."
+  "certFeeSent": "Payment proof sent. Our team will confirm it shortly.",
+  "scoreYourScore": "Your Sallaamti Score",
+  "scoreHowToRise": "How to move up",
+  "scoreExplain": "Browse shows profiles by Sallaamti Score: match with you, Quran courses, a complete profile and recent activity. Money cannot buy a higher place.",
+  "scoreNextCourse": "Next Quran course for you",
+  "scoreAllQuranCourses": "See all Quran courses",
+  "scoreQuranCourses": "Quran courses",
+  "scoreCoursesDone": "{count} Quran courses completed",
+  "@scoreCoursesDone": {"placeholders": {"count": {"type": "int"}}}
 }

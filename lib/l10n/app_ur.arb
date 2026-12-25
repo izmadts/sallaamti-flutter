@@ -1373,5 +1373,12 @@
   "certFeeScreenshotReady": "اسکرین شاٹ لگ گیا",
   "certFeeNeedScreenshot": "ادائیگی کا اسکرین شاٹ لگائیں۔",
   "certFeeSubmit": "ادائیگی کا ثبوت بھیجیں",
-  "certFeeSent": "ثبوت بھیج دیا گیا۔ ٹیم جلد تصدیق کرے گی۔"
+  "certFeeSent": "ثبوت بھیج دیا گیا۔ ٹیم جلد تصدیق کرے گی۔",
+  "scoreYourScore": "آپ کا سلامتی اسکور",
+  "scoreHowToRise": "اوپر کیسے آئیں",
+  "scoreExplain": "پروفائلز سلامتی اسکور کے حساب سے دکھائی جاتی ہیں: آپ سے میل، قرآن کورسز، مکمل پروفائل اور حال ہی میں ایکٹیو ہونا۔ پیسے دے کر کوئی اوپر نہیں آ سکتا۔",
+  "scoreNextCourse": "آپ کا اگلا قرآن کورس",
+  "scoreAllQuranCourses": "تمام قرآن کورسز دیکھیں",
+  "scoreQuranCourses": "قرآن کورسز",
+  "scoreCoursesDone": "{count} قرآن کورس مکمل"
 }

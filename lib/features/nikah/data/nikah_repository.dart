@@ -10,7 +10,9 @@ class NikahBrowseResult {
   final List<NikahCard> profiles;
   final bool hasMore;
   final int total;
-  NikahBrowseResult({required this.profiles, required this.hasMore, required this.total});
+  // The viewer's own Sallaamti Score (null on servers before Dec 2026 or with no profile).
+  final NikahScoreGuide? myScore;
+  NikahBrowseResult({required this.profiles, required this.hasMore, required this.total, this.myScore});
 }
 
 class NikahContactInfo {
@@ -151,6 +153,7 @@ class NikahRepository {
       profiles: list.map((e) => NikahCard.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       hasMore: data['has_more'] as bool? ?? false,
       total: data['total'] as int? ?? 0,
+      myScore: NikahScoreGuide.tryParse(data['my_score']),
     );
   }
 
