@@ -1452,5 +1452,13 @@
   "phoneInvalidMessage": "Please enter a correct mobile number (Pakistan: 03XX XXXXXXX; abroad: with the country code, e.g. +44)",
   "cnicFormatHint": "13 digits, dashes are added for you",
   "cnicInvalidMessage": "CNIC must have 13 digits",
-  "nameInvalidMessage": "Please enter a name of at least 3 letters"
+  "nameInvalidMessage": "Please enter a name of at least 3 letters",
+  "scoreYourScore": "Your Sallaamti Score",
+  "scoreHowToRise": "How to move up",
+  "scoreExplain": "Browse shows profiles by Sallaamti Score: match with you, Quran courses, a complete profile and recent activity. Money cannot buy a higher place.",
+  "scoreNextCourse": "Next Quran course for you",
+  "scoreAllQuranCourses": "See all Quran courses",
+  "scoreQuranCourses": "Quran courses",
+  "scoreCoursesDone": "{count} Quran courses completed",
+  "@scoreCoursesDone": {"placeholders": {"count": {"type": "int"}}}
 }

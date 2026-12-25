@@ -1356,5 +1356,12 @@
   "phoneInvalidMessage": "درست موبائل نمبر لکھیں (پاکستان: 03XX XXXXXXX، بیرون ملک: ملک کے کوڈ کے ساتھ، جیسے +44)",
   "cnicFormatHint": "13 ہندسے، ڈیش خود لگ جائیں گے",
   "cnicInvalidMessage": "شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے",
-  "nameInvalidMessage": "کم از کم 3 حروف کا نام لکھیں"
+  "nameInvalidMessage": "کم از کم 3 حروف کا نام لکھیں",
+  "scoreYourScore": "آپ کا سلامتی اسکور",
+  "scoreHowToRise": "اوپر کیسے آئیں",
+  "scoreExplain": "پروفائلز سلامتی اسکور کے حساب سے دکھائی جاتی ہیں: آپ سے میل، قرآن کورسز، مکمل پروفائل اور حال ہی میں ایکٹیو ہونا۔ پیسے دے کر کوئی اوپر نہیں آ سکتا۔",
+  "scoreNextCourse": "آپ کا اگلا قرآن کورس",
+  "scoreAllQuranCourses": "تمام قرآن کورسز دیکھیں",
+  "scoreQuranCourses": "قرآن کورسز",
+  "scoreCoursesDone": "{count} قرآن کورس مکمل"
 }

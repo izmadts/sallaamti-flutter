@@ -13,6 +13,7 @@ import '../../../shared/widgets/press_scale.dart';
 import '../../../shared/widgets/trust_badges.dart';
 import '../../profile/presentation/edit_profile_screen.dart';
 import '../domain/nikah_card.dart';
+import 'widgets/nikah_score_widgets.dart';
 import '../domain/nikah_labels.dart';
 import '../state/nikah_controller.dart';
 
@@ -152,6 +153,7 @@ class _NikahBrowseScreenState extends ConsumerState<NikahBrowseScreen> {
   bool _loadingMore = false;
   String? _error;
   Map<String, String> _filters = {};
+  NikahScoreGuide? _myScore;
 
   @override
   void initState() {
@@ -189,6 +191,7 @@ class _NikahBrowseScreenState extends ConsumerState<NikahBrowseScreen> {
       setState(() {
         _profiles.addAll(result.profiles);
         _hasMore = result.hasMore;
+        _myScore = result.myScore ?? _myScore;
       });
     } on ApiException catch (e) {
       // Missing gender isn't a real failure — it's one missing field on the
@@ -315,12 +318,12 @@ class _NikahBrowseScreenState extends ConsumerState<NikahBrowseScreen> {
       );
     }
 
-    return GridView.builder(
+    final grid = GridView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.all(14),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 420,
-        mainAxisExtent: 340,
+        mainAxisExtent: 360,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -340,6 +343,14 @@ class _NikahBrowseScreenState extends ConsumerState<NikahBrowseScreen> {
           restriction: widget.restriction,
         );
       },
+    );
+    // Sallaamti Score banner (25 Dec 2026): own score + how to rise, above the list.
+    if (_myScore == null || widget.restriction != null) return grid;
+    return Column(
+      children: [
+        NikahScoreBanner(guide: _myScore!),
+        Expanded(child: grid),
+      ],
     );
   }
 }
@@ -651,6 +662,10 @@ class _NikahCardTileState extends State<_NikahCardTile> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    ],
+                    if (card.quranCoursesDone.isNotEmpty || card.quranCoursesProgress.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      QuranCoursesLine(card: card),
                     ],
                     const Spacer(),
                     Row(

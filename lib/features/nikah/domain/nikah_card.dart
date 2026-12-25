@@ -39,6 +39,10 @@ class NikahCard {
   // Only present on a card returned by /nikah/who-viewed-me.
   final int? viewCount;
   final DateTime? lastViewedAt;
+  // Sallaamti Score (25 Dec 2026): why this card sits high in Browse.
+  final double? sallaamtiScore;
+  final List<String> quranCoursesDone;
+  final List<QuranCourseProgress> quranCoursesProgress;
 
   NikahCard({
     required this.id,
@@ -74,6 +78,9 @@ class NikahCard {
     this.state,
     this.viewCount,
     this.lastViewedAt,
+    this.sallaamtiScore,
+    this.quranCoursesDone = const [],
+    this.quranCoursesProgress = const [],
   });
 
   factory NikahCard.fromJson(Map<String, dynamic> json) => NikahCard(
@@ -120,5 +127,78 @@ class NikahCard {
         state: json['state'] as String?,
         viewCount: _int(json['view_count']),
         lastViewedAt: json['last_viewed_at'] != null ? DateTime.tryParse(json['last_viewed_at'] as String) : null,
+        sallaamtiScore: json['sallaamti_score'] is num ? (json['sallaamti_score'] as num).toDouble() : null,
+        quranCoursesDone: (json['quran_courses_done'] is List) ? (json['quran_courses_done'] as List).map((e) => '$e').toList() : const [],
+        quranCoursesProgress: (json['quran_courses_progress'] is List)
+            ? (json['quran_courses_progress'] as List).whereType<Map>().map((e) => QuranCourseProgress.fromJson(Map<String, dynamic>.from(e))).toList()
+            : const [],
+      );
+}
+
+class QuranCourseProgress {
+  final String title;
+  final int percent;
+  QuranCourseProgress({required this.title, required this.percent});
+  factory QuranCourseProgress.fromJson(Map<String, dynamic> j) =>
+      QuranCourseProgress(title: '${j['title'] ?? ''}', percent: _int(j['percent']) ?? 0);
+}
+
+/// The member's own Sallaamti Score and how to raise it (`my_score` / GET nikah/my-score).
+class NikahScoreGuide {
+  final double score;
+  final int max;
+  final List<NikahScorePart> parts;
+  final String matchNote;
+  final List<String> coursesDone;
+  final List<QuranCourseProgress> coursesInProgress;
+  final List<NikahNextCourse> nextCourses;
+  final List<String> tips;
+
+  NikahScoreGuide({required this.score, required this.max, required this.parts, required this.matchNote, required this.coursesDone, required this.coursesInProgress, required this.nextCourses, required this.tips});
+
+  static NikahScoreGuide? tryParse(dynamic json) {
+    if (json is! Map) return null;
+    final j = Map<String, dynamic>.from(json);
+    List<Map<String, dynamic>> maps(dynamic v) => (v is List) ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
+    return NikahScoreGuide(
+      score: (j['score'] is num) ? (j['score'] as num).toDouble() : 0,
+      max: _int(j['max']) ?? 50,
+      parts: maps(j['parts']).map(NikahScorePart.fromJson).toList(),
+      matchNote: '${j['match_note'] ?? ''}',
+      coursesDone: (j['courses_done'] is List) ? (j['courses_done'] as List).map((e) => '$e').toList() : [],
+      coursesInProgress: maps(j['courses_in_progress']).map(QuranCourseProgress.fromJson).toList(),
+      nextCourses: maps(j['next_courses']).map(NikahNextCourse.fromJson).toList(),
+      tips: (j['tips'] is List) ? (j['tips'] as List).map((e) => '$e').toList() : [],
+    );
+  }
+}
+
+class NikahScorePart {
+  final String key;
+  final String label;
+  final double points;
+  final int max;
+  NikahScorePart({required this.key, required this.label, required this.points, required this.max});
+  factory NikahScorePart.fromJson(Map<String, dynamic> j) => NikahScorePart(
+        key: '${j['key'] ?? ''}',
+        label: '${j['label'] ?? ''}',
+        points: (j['points'] is num) ? (j['points'] as num).toDouble() : 0,
+        max: _int(j['max']) ?? 0,
+      );
+}
+
+class NikahNextCourse {
+  final int? id;
+  final String title;
+  final String slug;
+  final int percent;
+  final double points;
+  NikahNextCourse({this.id, required this.title, required this.slug, required this.percent, required this.points});
+  factory NikahNextCourse.fromJson(Map<String, dynamic> j) => NikahNextCourse(
+        id: _int(j['id']),
+        title: '${j['title'] ?? ''}',
+        slug: '${j['slug'] ?? ''}',
+        percent: _int(j['percent']) ?? 0,
+        points: (j['points'] is num) ? (j['points'] as num).toDouble() : 0,
       );
 }
