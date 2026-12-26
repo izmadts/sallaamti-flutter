@@ -93,6 +93,38 @@ class WallItem {
 
   bool get isDuaRequest => type == 'dua' && (kind ?? 'dua') == 'dua';
 
+  // A dua request asks for Ameen, so one tap there says Ameen.
+  String get defaultReaction => isDuaRequest ? 'ameen' : 'like';
+
+  int get reactionTotal => reactionCounts.values.fold(0, (a, b) => a + b);
+
+  // The reactions people used, most first (at most three, for the summary).
+  List<String> get topReactions => (wallReactionTypes.keys.where((k) => (reactionCounts[k] ?? 0) > 0).toList()
+        ..sort((a, b) => (reactionCounts[b] ?? 0).compareTo(reactionCounts[a] ?? 0)))
+      .take(3)
+      .toList();
+
+  // What the server will do with a tap on [reaction], shown before it
+  // answers: the same reaction again takes it back, another one moves my
+  // reaction over (same rules as the API's react()).
+  WallItem toggledReaction(String reaction) {
+    final counts = Map<String, int>.from(reactionCounts);
+    void bump(String key, int by) {
+      final value = (counts[key] ?? 0) + by;
+      if (value <= 0) {
+        counts.remove(key);
+      } else {
+        counts[key] = value;
+      }
+    }
+
+    final mine = myReaction;
+    if (mine != null) bump(mine, -1);
+    if (mine == reaction) return copyWith(reactionCounts: counts, clearMyReaction: true);
+    bump(reaction, 1);
+    return copyWith(reactionCounts: counts, myReaction: reaction);
+  }
+
   WallItem({
     required this.type,
     this.kind,
@@ -126,6 +158,8 @@ class WallItem {
     bool? isSaved,
     List<PollOption>? pollResults,
     int? myPollVote,
+    int? commentsCount,
+    List<WallComment>? latestComments,
   }) =>
       WallItem(
         type: type,
@@ -143,8 +177,8 @@ class WallItem {
         isPinned: isPinned,
         reactionCounts: reactionCounts ?? this.reactionCounts,
         myReaction: clearMyReaction ? null : (myReaction ?? this.myReaction),
-        commentsCount: commentsCount,
-        latestComments: latestComments,
+        commentsCount: commentsCount ?? this.commentsCount,
+        latestComments: latestComments ?? this.latestComments,
         viewsCount: viewsCount,
         isSaved: isSaved ?? this.isSaved,
         createdAt: createdAt,
@@ -189,16 +223,42 @@ class WallComment {
   final int? parentId;
   final DateTime createdAt;
   final List<WallComment> replies;
+  // Wall v2 (26 Dec 2026): the writer may fix their own comment; an
+  // edited one shows "(edited)". Older servers leave both out (false).
+  final bool isEdited;
+  final bool canEdit;
 
-  WallComment({required this.id, this.author, required this.body, this.parentId, required this.createdAt, required this.replies});
+  WallComment({
+    required this.id,
+    this.author,
+    required this.body,
+    this.parentId,
+    required this.createdAt,
+    required this.replies,
+    this.isEdited = false,
+    this.canEdit = false,
+  });
+
+  WallComment copyWith({String? body, bool? isEdited, List<WallComment>? replies}) => WallComment(
+        id: id,
+        author: author,
+        body: body ?? this.body,
+        parentId: parentId,
+        createdAt: createdAt,
+        replies: replies ?? this.replies,
+        isEdited: isEdited ?? this.isEdited,
+        canEdit: canEdit,
+      );
 
   factory WallComment.fromJson(Map<String, dynamic> json) => WallComment(
         id: _asInt(json['id']) ?? 0,
         author: json['author'] != null ? WallAuthor.fromJson(Map<String, dynamic>.from(json['author'] as Map)) : null,
-        body: json['body'] as String,
+        body: json['body'] as String? ?? '',
         parentId: _asInt(json['parent_id']),
         createdAt: DateTime.parse(json['created_at'] as String),
         replies: _asList(json['replies']).map((e) => WallComment.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+        isEdited: json['is_edited'] == true,
+        canEdit: json['can_edit'] == true,
       );
 }
 
@@ -299,6 +359,16 @@ class WallRepository {
   Future<WallComment> postComment(String type, int id, {required String body, int? parentId}) async {
     final data = await _client.post('/wall/$type/$id/comments', data: {'body': body, 'parent_id': parentId});
     return WallComment.fromJson(Map<String, dynamic>.from(data['comment'] as Map));
+  }
+
+  // Only the comment's writer; anyone else gets a 403.
+  Future<WallComment> updateComment(int commentId, String body) async {
+    final data = await _client.patch('/wall/comments/$commentId', data: {'body': body});
+    return WallComment.fromJson(Map<String, dynamic>.from(data['comment'] as Map));
+  }
+
+  Future<void> deleteComment(int commentId) async {
+    await _client.delete('/wall/comments/$commentId');
   }
 }
 

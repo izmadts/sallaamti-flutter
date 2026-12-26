@@ -1,70 +1,100 @@
 import 'package:flutter/material.dart';
-import '../../journey/presentation/level_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/html_text.dart';
-import '../../../shared/widgets/selectable_linkified_text.dart';
+import '../../journey/presentation/level_avatar.dart';
 import '../data/wall_repository.dart';
-import 'wall_comments_screen.dart';
-import 'wall_media_download.dart';
+import 'wall_comments_thread.dart';
 import 'wall_media_carousel.dart';
-import 'wall_media_viewer_screen.dart';
+import 'wall_media_download.dart';
+import 'wall_text.dart';
 
-String _timeAgo(AppLocalizations l10n, DateTime date) {
-  final diff = DateTime.now().difference(date);
-  if (diff.inMinutes < 1) return l10n.justNowLabel;
-  if (diff.inMinutes < 60) return l10n.minutesAgoLabel(diff.inMinutes);
-  if (diff.inHours < 24) return l10n.hoursAgoLabel(diff.inHours);
-  if (diff.inDays < 7) return l10n.daysAgoLabel(diff.inDays);
-  final months = [
-    l10n.monthAbbrevJan, l10n.monthAbbrevFeb, l10n.monthAbbrevMar, l10n.monthAbbrevApr,
-    l10n.monthAbbrevMay, l10n.monthAbbrevJun, l10n.monthAbbrevJul, l10n.monthAbbrevAug,
-    l10n.monthAbbrevSep, l10n.monthAbbrevOct, l10n.monthAbbrevNov, l10n.monthAbbrevDec,
-  ];
-  return '${date.day} ${months[date.month - 1]}';
-}
-
-// Shared feed-card widget — used by both the main wall feed and the
-// Saved screen, since a saved item needs the exact same reactions/
-// comments/save affordances as it did on the feed.
+// One Wall post or dua, the way the website's Wall v2 shows it (26 Dec
+// 2026): header with level and badges, six lines of text then "Read more",
+// full-width media, a reaction summary, an action bar, and the newest two
+// comments. Used by the feed, the Saved screen and the post's own page.
 class WallItemCard extends ConsumerStatefulWidget {
   final WallItem item;
   final ValueChanged<WallItem>? onChanged;
-  const WallItemCard({super.key, required this.item, this.onChanged});
+  // A #tag in the text or a tag chip: show that tag's feed.
+  final ValueChanged<String>? onTagTap;
+  // The post's own page: the whole text, no comment preview (the thread is
+  // right below), and the comment button calls [onCommentTap].
+  final bool fullView;
+  final VoidCallback? onCommentTap;
+
+  const WallItemCard({
+    super.key,
+    required this.item,
+    this.onChanged,
+    this.onTagTap,
+    this.fullView = false,
+    this.onCommentTap,
+  });
 
   @override
   ConsumerState<WallItemCard> createState() => _WallItemCardState();
 }
 
-class _WallItemCardState extends ConsumerState<WallItemCard> {
+class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerProviderStateMixin {
   late WallItem _item = widget.item;
   bool _reacting = false;
   bool _saving = false;
   bool _voting = false;
+  final _reactKey = GlobalKey();
+  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
+  String _burstEmoji = '';
 
   @override
   void didUpdateWidget(covariant WallItemCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item.id != widget.item.id || oldWidget.item.type != widget.item.type) {
-      _item = widget.item;
+    if (!identical(oldWidget.item, widget.item)) _item = widget.item;
+  }
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  void _publish(WallItem updated) {
+    setState(() => _item = updated);
+    widget.onChanged?.call(updated);
+  }
+
+  void _snack(String text) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // Shown at once; the server's answer replaces it, a failure puts it back.
+  Future<void> _react(String type) async {
+    if (_reacting) return;
+    final before = _item;
+    _reacting = true;
+    _publish(_item.toggledReaction(type));
+    try {
+      final updated = await ref.read(wallRepositoryProvider).react(before.type, before.id, type);
+      if (mounted) _publish(updated);
+    } catch (_) {
+      if (mounted) {
+        _publish(before);
+        _snack(AppLocalizations.of(context)!.wallReactError);
+      }
+    } finally {
+      _reacting = false;
     }
   }
 
-  Future<void> _react(String type) async {
-    if (_reacting) return;
-    setState(() => _reacting = true);
-    try {
-      final updated = await ref.read(wallRepositoryProvider).react(_item.type, _item.id, type);
-      setState(() => _item = updated);
-      widget.onChanged?.call(updated);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.wallReactError)));
-    } finally {
-      if (mounted) setState(() => _reacting = false);
-    }
+  // Double-tap: the default reaction with a pop, only when I haven't
+  // reacted yet (a second double-tap must not take it back).
+  void _doubleTapReact() {
+    _burstEmoji = wallReactionTypes[_item.myReaction ?? _item.defaultReaction]!.$1;
+    _burst.forward(from: 0);
+    if (_item.myReaction == null) _react(_item.defaultReaction);
   }
 
   Future<void> _toggleSave() async {
@@ -72,11 +102,9 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     setState(() => _saving = true);
     try {
       final isSaved = await ref.read(wallRepositoryProvider).toggleSave(_item.type, _item.id);
-      final updated = _item.copyWith(isSaved: isSaved);
-      setState(() => _item = updated);
-      widget.onChanged?.call(updated);
+      if (mounted) _publish(_item.copyWith(isSaved: isSaved));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.wallSaveError)));
+      if (mounted) _snack(AppLocalizations.of(context)!.wallSaveError);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -87,93 +115,152 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
     setState(() => _voting = true);
     try {
       final (results, myVote) = await ref.read(wallRepositoryProvider).vote(_item.type, _item.id, optionIndex);
-      final updated = _item.copyWith(pollResults: results, myPollVote: myVote);
-      setState(() => _item = updated);
-      widget.onChanged?.call(updated);
+      if (mounted) _publish(_item.copyWith(pollResults: results, myPollVote: myVote));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.wallVoteError)));
+      if (mounted) _snack(AppLocalizations.of(context)!.wallVoteError);
     } finally {
       if (mounted) setState(() => _voting = false);
     }
   }
 
-  // Everything a Community Post shows: the carousel, or the single
-  // photo / video fields older posts use.
-  List<WallMediaItem> get _downloadableMedia {
+  // Everything the post shows: its media list, or the single photo /
+  // video fields older posts use.
+  List<WallMediaItem> get _media {
     if (_item.media.isNotEmpty) return _item.media;
     return [
       if (_item.photoUrl != null) WallMediaItem(type: 'image', url: _item.photoUrl!),
-      if (_item.videoUrl != null) WallMediaItem(type: 'video', url: _item.videoUrl!),
+      if (_item.videoUrl != null && !_item.isDuaRequest) WallMediaItem(type: 'video', url: _item.videoUrl!),
     ];
   }
 
-  // Hold the reaction button: all five reactions (levels plan).
+  // Hold the reaction button: the five reactions in a bar above it.
   Future<void> _pickReaction() async {
-    final picked = await showModalBottomSheet<String>(
+    final box = _reactKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final origin = box.localToGlobal(Offset.zero);
+    final screen = MediaQuery.sizeOf(context);
+    const barWidth = 300.0;
+    final left = origin.dx.clamp(8.0, screen.width - barWidth - 8);
+    final top = (origin.dy - 74).clamp(8.0, screen.height - 80);
+    final l10n = AppLocalizations.of(context)!;
+
+    final picked = await showGeneralDialog<String>(
       context: context,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final e in wallReactionTypes.entries)
-                InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => Navigator.of(c).pop(e.key),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(e.value.$1, style: const TextStyle(fontSize: 30)),
-                      const SizedBox(height: 4),
-                      Text(e.value.$2, style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
-                    ]),
-                  ),
-                ),
-            ],
+      barrierDismissible: true,
+      barrierLabel: l10n.cancel,
+      barrierColor: Colors.black.withValues(alpha: 0.05),
+      transitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (c, _, _) => Stack(children: [
+        Positioned(
+          left: left,
+          top: top,
+          width: barWidth,
+          child: Material(
+            elevation: 8,
+            borderRadius: BorderRadius.circular(32),
+            color: Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final e in wallReactionTypes.entries)
+                    Tooltip(
+                      message: wallReactionName(l10n, e.key),
+                      child: InkResponse(
+                        onTap: () => Navigator.of(c).pop(e.key),
+                        radius: 26,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: e.key == _item.myReaction
+                              ? BoxDecoration(color: Colors.teal.withValues(alpha: 0.12), shape: BoxShape.circle)
+                              : null,
+                          child: Text(e.value.$1, style: const TextStyle(fontSize: 30)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
+      ]),
+      transitionBuilder: (c, anim, _, child) => ScaleTransition(
+        scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
+        alignment: Alignment.bottomLeft,
+        child: FadeTransition(opacity: anim, child: child),
       ),
     );
     if (picked != null) _react(picked);
   }
-
-  // A dua request asks for Ameen, so one tap there says Ameen.
-  String get _defaultReaction => _item.isDuaRequest ? 'ameen' : 'like';
 
   void _openProfile() {
     final id = _item.author?.id;
     if (id != null) context.push('/members/$id');
   }
 
-  void _openComments() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => WallCommentsScreen(item: _item)));
+  // Fresh counts and newest comments after the member comes back.
+  Future<void> _refresh() async {
+    try {
+      final fresh = await ref.read(wallRepositoryProvider).item(_item.type, _item.id);
+      if (mounted) _publish(fresh);
+    } catch (_) {
+      // Keep what is shown; the next pull-to-refresh catches up.
+    }
+  }
+
+  Future<void> _openPost() async {
+    if (widget.fullView) return;
+    await context.push('/wall/item/${_item.type}/${_item.id}');
+    _refresh();
+  }
+
+  Future<void> _openComments({bool autofocus = false}) async {
+    if (widget.fullView) {
+      widget.onCommentTap?.call();
+      return;
+    }
+    await showWallCommentsSheet(context, _item, autofocus: autofocus);
+    _refresh();
+  }
+
+  String get _shareText {
+    final l10n = AppLocalizations.of(context)!;
+    final caption = _item.isDuaRequest ? l10n.wallDuaShareCaption : (_item.title ?? stripHtmlToText(_item.body));
+    final short = caption.length > 160 ? '${caption.substring(0, 157)}…' : caption;
+    return '$short\n\n${_item.shareUrl}';
   }
 
   void _share() {
-    final url = _item.shareUrl;
-    if (url == null) return;
+    if (_item.shareUrl == null) return;
+    SharePlus.instance.share(ShareParams(text: _shareText));
+  }
+
+  Future<void> _shareWhatsapp() async {
+    if (_item.shareUrl == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final caption = _item.isDuaRequest ? l10n.wallDuaShareCaption : (_item.title ?? stripHtmlToText(_item.body));
-    SharePlus.instance.share(ShareParams(text: '$caption\n\n$url'));
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_shareText)}'), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok) _snack(l10n.wallWhatsappOpenError);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // A dua request keeps its own look; a General post looks like a post.
     final isDua = _item.isDuaRequest;
-    final isMilestone = _item.kind == 'milestone';
+    final media = _media;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: isDua ? const Color(0xFFF4F0FB) : Colors.white,
+        color: isDua ? const Color(0xFFF7F3FC) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: isDua ? Border.all(color: const Color(0xFFDCD0F0)) : null,
-        boxShadow: isDua
-            ? null
-            : [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -186,248 +273,374 @@ class _WallItemCardState extends ConsumerState<WallItemCard> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               child: Text(l10n.pinnedLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
             ),
-          if (_item.media.length > 1)
-            WallMediaCarousel(media: _item.media, allowDownload: _item.type == 'post')
-          else if (_item.photoUrl != null)
-            // Full photo, not cropped — a fixed AspectRatio + BoxFit.cover
-            // here forced every photo into a 16:10 box, chopping off most of
-            // a portrait phone photo (the common case) to fill it. fitWidth
-            // instead scales to the card's width and lets height follow the
-            // photo's own real proportions.
-            GestureDetector(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => WallMediaViewerScreen(media: [WallMediaItem(type: 'image', url: _item.photoUrl!)], allowDownload: _item.type == 'post'),
-              )),
-              child: Image.network(
-                _item.photoUrl!,
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-                errorBuilder: (context, error, stack) => AspectRatio(
-                  aspectRatio: 16 / 10,
-                  child: Container(color: Colors.grey.shade100),
-                ),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 12, 6, 0), child: _header(l10n)),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: _body(l10n, hasMedia: media.isNotEmpty)),
+          if (media.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  WallMediaCarousel(media: media, allowDownload: _item.type == 'post', onDoubleTap: _doubleTapReact),
+                  _burstOverlay(),
+                ],
               ),
-            )
-          else if (!isDua && _item.videoUrl != null)
-            WallMediaCarousel(media: [WallMediaItem(type: 'video', url: _item.videoUrl!)], allowDownload: _item.type == 'post'),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+            ),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: _summary(l10n)),
+          const Divider(height: 14, indent: 10, endIndent: 10),
+          _actions(l10n),
+          if (!widget.fullView && _item.latestComments.isNotEmpty) _commentPreview(l10n),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+
+  Widget _burstOverlay() => IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _burst,
+          builder: (context, _) {
+            if (!_burst.isAnimating) return const SizedBox.shrink();
+            final t = _burst.value;
+            final scale = t < 0.35 ? Curves.easeOutBack.transform(t / 0.35) * 1.2 : 1.2 - (t - 0.35) * 0.3;
+            final opacity = t < 0.7 ? 1.0 : (1 - (t - 0.7) / 0.3).clamp(0.0, 1.0);
+            return Opacity(
+              opacity: opacity,
+              child: Transform.scale(scale: scale, child: Text(_burstEmoji, style: const TextStyle(fontSize: 84))),
+            );
+          },
+        ),
+      );
+
+  Widget _header(AppLocalizations l10n) {
+    final isDua = _item.isDuaRequest;
+    final isTeam = _item.type == 'post';
+    final level = _item.author?.level;
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: _openProfile,
+          child: LevelAvatar.member(
+            url: _item.author?.avatar,
+            level: level,
+            radius: 19,
+            backgroundColor: isDua ? const Color(0xFF6D4AAE).withValues(alpha: 0.15) : Colors.teal.withValues(alpha: 0.1),
+            fallback: Text(
+              _item.isAnonymous ? '🤲' : (_item.author?.name.characters.first ?? (isTeam ? 'س' : '?')),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: _openProfile,
+                    child: Text(_item.author?.name ?? l10n.communityMemberFallback, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  ),
+                  if (isTeam) _Badge(label: l10n.wallTeamBadge, icon: Icons.verified, color: const Color(0xFF0D6B6B)),
+                  if (level != null && level > 0) _Badge(label: l10n.wallLevelChip(level), color: const Color(0xFFB8962E)),
+                  if (_item.isAnonymous)
+                    Tooltip(message: l10n.wallAnonymousDuaHint, child: Icon(Icons.visibility_off_outlined, size: 15, color: Colors.grey.shade600)),
+                ],
+              ),
+              GestureDetector(
+                onTap: _openPost,
+                child: Text(wallTimeAgo(l10n, _item.createdAt.toLocal()), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+              ),
+            ],
+          ),
+        ),
+        if (isDua) const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('🤲', style: TextStyle(fontSize: 20))),
+        if (_item.kind == 'milestone') const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('🏅', style: TextStyle(fontSize: 20))),
+        if (_item.type == 'post' && _media.isNotEmpty)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => downloadWallMedia(context, _media),
+            icon: Icon(Icons.download_rounded, size: 21, color: Colors.grey.shade600),
+          ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: l10n.savedLabel,
+          onPressed: _saving ? null : _toggleSave,
+          icon: Icon(
+            _item.isSaved ? Icons.bookmark : Icons.bookmark_border,
+            size: 21,
+            color: _item.isSaved ? const Color(0xFFB8962E) : Colors.grey.shade600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _body(AppLocalizations l10n, {required bool hasMedia}) {
+    final isDua = _item.isDuaRequest;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!isDua && (_item.title ?? '').isNotEmpty) ...[
+          GestureDetector(
+            onTap: _openPost,
+            child: Text(_item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+          const SizedBox(height: 6),
+        ],
+        // A 'post' body can be HTML from the web admin panel: plain text here.
+        // With no photo, a double-tap on the text gives the reaction instead.
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            WallPostText(
+              text: stripHtmlToText(_item.body),
+              collapsedLines: widget.fullView ? null : 6,
+              onTagTap: widget.onTagTap,
+              onTap: widget.fullView ? null : _openPost,
+              onDoubleTap: hasMedia ? null : _doubleTapReact,
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.45,
+                fontStyle: isDua ? FontStyle.italic : FontStyle.normal,
+                color: Colors.black87,
+              ),
+            ),
+            if (!hasMedia)
+              Positioned.fill(
+                // The pop may be taller than one line of text: let it spill.
+                child: OverflowBox(minWidth: 0, minHeight: 0, maxWidth: 200, maxHeight: 200, child: _burstOverlay()),
+              ),
+          ],
+        ),
+        if (_item.tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in _item.tags)
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: widget.onTagTap == null ? null : () => widget.onTagTap!(t),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                    child: Text('#$t', style: const TextStyle(fontSize: 11.5, color: Colors.teal, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (_item.isPoll) ...[
+          const SizedBox(height: 12),
+          _PollWidget(options: _item.pollResults!, myVote: _item.myPollVote, busy: _voting, onVote: _vote),
+        ],
+      ],
+    );
+  }
+
+  // 🤲👍❤️ 12 ............ 5 comments · 👁 1.2K
+  Widget _summary(AppLocalizations l10n) {
+    final total = _item.reactionTotal;
+    final grey = TextStyle(fontSize: 12.5, color: Colors.grey.shade700);
+    return Row(
+      children: [
+        if (total > 0) ...[
+          Text(_item.topReactions.map((k) => wallReactionTypes[k]!.$1).join(), style: const TextStyle(fontSize: 15)),
+          const SizedBox(width: 5),
+          Text(_compactCount(total), style: grey),
+        ],
+        const Spacer(),
+        if (_item.commentsCount > 0)
+          InkWell(
+            onTap: widget.fullView ? widget.onCommentTap : _openPost,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(l10n.wallCommentsCountLabel(_item.commentsCount), style: grey),
+            ),
+          ),
+        if (_item.viewsCount > 0) ...[
+          const SizedBox(width: 10),
+          Icon(Icons.visibility_outlined, size: 15, color: Colors.grey.shade600),
+          const SizedBox(width: 3),
+          Text(_compactCount(_item.viewsCount), style: grey),
+        ],
+      ],
+    );
+  }
+
+  Widget _actions(AppLocalizations l10n) {
+    final mine = _item.myReaction;
+    final shown = mine ?? _item.defaultReaction;
+    const active = Color(0xFF0D6B6B);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        children: [
+          // One tap: Ameen on a dua request, Like on anything else (or take
+          // back my reaction); hold: all five.
+          Expanded(
+            child: Tooltip(
+              message: l10n.wallReactHoldHint,
+              child: _ActionButton(
+                key: _reactKey,
+                leading: Text(wallReactionTypes[shown]!.$1, style: const TextStyle(fontSize: 17)),
+                label: wallReactionName(l10n, shown),
+                color: mine != null ? active : Colors.grey.shade700,
+                onTap: () => _react(mine ?? _item.defaultReaction),
+                onLongPress: _pickReaction,
+              ),
+            ),
+          ),
+          Expanded(
+            child: _ActionButton(
+              leading: Icon(Icons.mode_comment_outlined, size: 19, color: Colors.grey.shade700),
+              label: l10n.wallCommentAction,
+              color: Colors.grey.shade700,
+              onTap: () => _openComments(autofocus: true),
+            ),
+          ),
+          if (_item.shareUrl != null) ...[
+            Expanded(
+              child: _ActionButton(
+                leading: const Icon(Icons.chat, size: 19, color: Color(0xFF25D366)),
+                label: l10n.wallShareWhatsapp,
+                color: Colors.grey.shade700,
+                onTap: _shareWhatsapp,
+              ),
+            ),
+            Expanded(
+              child: _ActionButton(
+                leading: Icon(Icons.share_outlined, size: 19, color: Colors.grey.shade700),
+                label: l10n.wallShareAction,
+                color: Colors.grey.shade700,
+                onTap: _share,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _commentPreview(AppLocalizations l10n) {
+    final shown = _item.latestComments.take(2).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final c in shown)
+            InkWell(
+              onTap: () => _openComments(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GestureDetector(
-                      onTap: _openProfile,
-                      child: LevelAvatar.member(
-                      url: _item.author?.avatar,
-                      level: _item.author?.level,
-                      radius: 16,
-                      backgroundColor: isDua ? const Color(0xFF6D4AAE).withValues(alpha: 0.15) : Colors.teal.withValues(alpha: 0.1),
-                      fallback: Text(isDua ? '🤲' : (_item.author?.name.characters.first ?? '?'), style: const TextStyle(fontSize: 13)),
+                    LevelAvatar.member(
+                      url: c.author?.avatar,
+                      level: c.author?.level,
+                      radius: 13,
+                      backgroundColor: Colors.teal.withValues(alpha: 0.1),
+                      fallback: Text(c.author?.name.characters.first ?? '?', style: const TextStyle(fontSize: 10)),
                     ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          GestureDetector(
-                            onTap: _openProfile,
-                            child: Text(
-                              _item.author?.name ?? l10n.communityMemberFallback,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                            ),
-                          ),
-                          Text(
-                            _timeAgo(l10n, _item.createdAt.toLocal()),
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (isDua) const Text('🤲', style: TextStyle(fontSize: 20)),
-                    if (isMilestone) const Text('🏅', style: TextStyle(fontSize: 20)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (!isDua && (_item.title ?? '').isNotEmpty) ...[
-                  Text(_item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const SizedBox(height: 6),
-                ],
-                SelectableLinkifiedText(
-                  // A 'post' item's body can be Trix-authored HTML from the
-                  // web admin panel — this is a compact feed card, not a
-                  // detail view, so a flat stripped snippet (matching
-                  // learning_widgets.dart's course-card pattern) is right
-                  // here, not full HtmlText block rendering. Selectable (so
-                  // a member can copy a verse reference, a phone number,
-                  // etc.) and auto-linkifies a bare URL the member typed.
-                  stripHtmlToText(_item.body),
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    fontStyle: isDua ? FontStyle.italic : FontStyle.normal,
-                    color: Colors.black87,
-                  ),
-                ),
-                if (_item.tags.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: _item.tags
-                        .map((t) => Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                              child: Text(t, style: const TextStyle(fontSize: 11, color: Colors.teal, fontWeight: FontWeight.w600)),
-                            ))
-                        .toList(),
-                  ),
-                ],
-                if (_item.isPoll) ...[
-                  const SizedBox(height: 12),
-                  _PollWidget(
-                    options: _item.pollResults!,
-                    myVote: _item.myPollVote,
-                    busy: _voting,
-                    onVote: _vote,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    // One tap: Ameen on a dua request, Like on anything else (or
-                    // take back my reaction); hold: all five (owner, 7 Dec 2026).
-                    Tooltip(
-                      message: l10n.wallReactHoldHint,
-                      child: _ReactionChip(
-                        emoji: wallReactionTypes[_item.myReaction]?.$1 ?? wallReactionTypes[_defaultReaction]!.$1,
-                        label: _item.myReaction == null ? (_defaultReaction == 'ameen' ? l10n.wallReactAmeen : l10n.wallReactLike) : null,
-                        count: _item.reactionCounts.values.fold(0, (a, b) => a + b),
-                        active: _item.myReaction != null,
-                        onTap: _reacting ? null : () => _react(_item.myReaction ?? _defaultReaction),
-                        onLongPress: _reacting ? null : _pickReaction,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    // The reactions people used, most first.
-                    Text(
-                      (wallReactionTypes.keys.where((k) => (_item.reactionCounts[k] ?? 0) > 0).toList()
-                            ..sort((a, b) => (_item.reactionCounts[b] ?? 0).compareTo(_item.reactionCounts[a] ?? 0)))
-                          .take(3)
-                          .map((k) => wallReactionTypes[k]!.$1)
-                          .join(),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    const Spacer(),
-                    if (_item.viewsCount > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Row(
-                          children: [
-                            Icon(Icons.visibility_outlined, size: 17, color: Colors.grey.shade600),
-                            const SizedBox(width: 3),
-                            Text(_compactCount(_item.viewsCount), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-                          ],
-                        ),
-                      ),
-                    InkWell(
-                      onTap: _openComments,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Row(
-                          children: [
-                            Icon(Icons.mode_comment_outlined, size: 18, color: Colors.grey.shade600),
-                            if (_item.commentsCount > 0) ...[
-                              const SizedBox(width: 4),
-                              Text('${_item.commentsCount}', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: _saving ? null : _toggleSave,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          _item.isSaved ? Icons.bookmark : Icons.bookmark_border,
-                          size: 18,
-                          color: _item.isSaved ? const Color(0xFFB8962E) : Colors.grey.shade600,
-                        ),
-                      ),
-                    ),
-                    if (_item.type == 'post' && _downloadableMedia.isNotEmpty)
-                      InkWell(
-                        onTap: () => downloadWallMedia(context, _downloadableMedia),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(Icons.download_rounded, size: 19, color: Colors.grey.shade600),
-                        ),
-                      ),
-                    if (_item.shareUrl != null)
-                      InkWell(
-                        onTap: _share,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(Icons.share_outlined, size: 18, color: Colors.grey.shade600),
-                        ),
-                      ),
-                  ],
-                ),
-                // Newest comments right under the post (they used to be
-                // reachable only through the comment icon).
-                if (_item.latestComments.isNotEmpty) ...[
-                  const Divider(height: 16),
-                  for (final c in _item.latestComments)
-                    InkWell(
-                      onTap: _openComments,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(14)),
                         child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(
-                              text: '${c.author?.name ?? AppLocalizations.of(context)!.wallCommentAnonymousName}  ',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                            TextSpan(text: '${c.author?.name ?? l10n.wallCommentAnonymousName}  ', style: const TextStyle(fontWeight: FontWeight.w700)),
                             TextSpan(text: c.body),
+                            if (c.isEdited) TextSpan(text: '  ${l10n.wallEditedLabel}', style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5)),
                           ]),
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),
                     ),
-                  if (_item.commentsCount > _item.latestComments.length)
-                    InkWell(
-                      onTap: _openComments,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          AppLocalizations.of(context)!.wallViewAllComments(_item.commentsCount),
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
+                  ],
+                ),
+              ),
             ),
-          ),
+          if (_item.commentsCount > shown.length)
+            InkWell(
+              onTap: () => _openComments(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  l10n.wallViewAllComments(_item.commentsCount),
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-// Facebook/Instagram-style poll — before a vote, plain tappable option
-// rows; after voting (or if already voted on a previous visit), every
-// option shows its live fill bar + percentage, and tapping a different
-// option changes the vote rather than being locked out.
+class _Badge extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final Color color;
+  const _Badge({required this.label, this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 11, color: Colors.white), const SizedBox(width: 3)],
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final Widget leading;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  const _ActionButton({super.key, required this.leading, required this.label, required this.color, this.onTap, this.onLongPress});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            leading,
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Facebook/Instagram-style poll: before a vote, tappable option rows; after
+// voting, every option shows its fill bar + percentage, and tapping another
+// option changes the vote.
 class _PollWidget extends StatelessWidget {
   final List<PollOption> options;
   final int? myVote;
@@ -488,52 +701,8 @@ class _PollWidget extends StatelessWidget {
               ),
             ),
           ),
-        Text(
-          l10n.voteCountLabel(total),
-          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-        ),
+        Text(l10n.voteCountLabel(total), style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
       ],
-    );
-  }
-}
-
-class _ReactionChip extends StatelessWidget {
-  final String emoji;
-  final String? label;
-  final int count;
-  final bool active;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  const _ReactionChip({required this.emoji, this.label, required this.count, required this.active, required this.onTap, this.onLongPress});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFF0D6B6B).withValues(alpha: 0.12) : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(20),
-          border: active ? Border.all(color: const Color(0xFF0D6B6B)) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 13)),
-            if (label != null) ...[
-              const SizedBox(width: 4),
-              Text(label!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey.shade700)),
-            ],
-            if (count > 0) ...[
-              const SizedBox(width: 4),
-              Text('$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: active ? const Color(0xFF0D6B6B) : Colors.grey.shade700)),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

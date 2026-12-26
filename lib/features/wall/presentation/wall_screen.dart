@@ -104,6 +104,7 @@ class _WallScreenState extends ConsumerState<WallScreen> {
   void _selectTag(String tag) {
     if (tag == _activeTag) return;
     setState(() => _activeTag = tag);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
     _load(reset: true);
   }
 
@@ -164,7 +165,8 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     // server's own tag list will also naturally include them once a
     // matching post exists. Unlike 'Proposal', an Announcement still shows
     // in "All" too — it's meant to be seen widely, not tucked away.
-    final tags = {'all', 'following', 'dua', 'Proposal', 'Announcement', ..._availableTags}.toList();
+    // A #tag tapped in a post may not be in the server's list: show it too.
+    final tags = {'all', 'following', 'dua', 'Proposal', 'Announcement', ..._availableTags, _activeTag}.toList();
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -236,7 +238,11 @@ class _WallScreenState extends ConsumerState<WallScreen> {
   Widget _buildBody(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_loading && _items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const [_SkeletonCard(withMedia: true), _SkeletonCard(withMedia: false), _SkeletonCard(withMedia: true)],
+      );
     }
 
     if (_error != null && _items.isEmpty) {
@@ -278,22 +284,87 @@ class _WallScreenState extends ConsumerState<WallScreen> {
     }
 
     return ListView.builder(
+      key: const PageStorageKey('wall-feed'),
       controller: _scrollController,
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(12),
       itemCount: _items.length + 1,
       itemBuilder: (context, index) {
         if (index == _items.length) {
           if (!_hasMore) return const SizedBox(height: 24);
-          return const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          );
+          return const _SkeletonCard(withMedia: false);
         }
         return WallItemCard(
           key: ValueKey('${_items[index].type}-${_items[index].id}'),
           item: _items[index],
+          // Kept in the list, so a reaction or save survives scrolling the
+          // card away and back.
+          onChanged: (updated) => _items[index] = updated,
+          onTagTap: _selectTag,
         );
       },
+    );
+  }
+}
+
+// Grey placeholder in the shape of a post while the feed loads.
+class _SkeletonCard extends StatefulWidget {
+  final bool withMedia;
+  const _SkeletonCard({required this.withMedia});
+
+  @override
+  State<_SkeletonCard> createState() => _SkeletonCardState();
+}
+
+class _SkeletonCardState extends State<_SkeletonCard> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(6)),
+        );
+    return FadeTransition(
+      opacity: Tween(begin: 0.45, end: 1.0).animate(_pulse),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                CircleAvatar(radius: 19, backgroundColor: Colors.grey.shade300),
+                const SizedBox(width: 10),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [bar(120, 12), const SizedBox(height: 6), bar(60, 10)]),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                bar(double.infinity, 12),
+                const SizedBox(height: 8),
+                bar(220, 12),
+              ]),
+            ),
+            if (widget.withMedia) AspectRatio(aspectRatio: 1.4, child: Container(color: Colors.grey.shade200)),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [bar(60, 12), bar(60, 12), bar(60, 12)]),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
