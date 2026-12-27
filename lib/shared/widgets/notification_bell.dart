@@ -24,7 +24,7 @@ class NotificationBell extends ConsumerWidget {
             tooltip: l10n.notificationsLabel,
             onPressed: () async {
               await context.push('/notifications');
-              ref.invalidate(unreadNotificationCountProvider);
+              refreshUnreadCount(ref);
             },
           ),
           if (count > 0)

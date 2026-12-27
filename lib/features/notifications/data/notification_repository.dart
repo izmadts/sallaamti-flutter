@@ -73,26 +73,71 @@ final notificationRepositoryProvider = Provider((ref) => NotificationRepository(
 // re-triggered it. Polling keeps it honest without needing to wire the FCM
 // foreground handler (a plain top-level function, outside the widget tree)
 // into Riverpod's provider graph just for this.
+// How often the badge asks while the app is on screen.
+const unreadPollInterval = Duration(seconds: 120);
+// A screen with the bell opened within this long of the last ask reuses it.
+const unreadReuseWindow = Duration(seconds: 45);
+
+// The last count the server gave, for one member. Every screen with a bell
+// used to ask again as it opened (the provider is re-created per screen).
+class UnreadCountMemo {
+  int? userId;
+  int? value;
+  DateTime? fetchedAt;
+
+  bool isFreshFor(int? forUser, {DateTime? now}) =>
+      value != null &&
+      fetchedAt != null &&
+      forUser != null &&
+      forUser == userId &&
+      (now ?? DateTime.now()).difference(fetchedAt!) < unreadReuseWindow;
+
+  void set(int? forUser, int count, {DateTime? now}) {
+    userId = forUser;
+    value = count;
+    fetchedAt = now ?? DateTime.now();
+  }
+
+  void clear() {
+    value = null;
+    fetchedAt = null;
+  }
+}
+
+final unreadCountMemo = UnreadCountMemo();
+
+// The bell after the member comes back from the notifications screen:
+// ask the server again, not the memo.
+void refreshUnreadCount(WidgetRef ref) {
+  unreadCountMemo.clear();
+  ref.invalidate(unreadNotificationCountProvider);
+}
+
 final unreadNotificationCountProvider = StreamProvider.autoDispose<int>((ref) async* {
   final repo = ref.watch(notificationRepositoryProvider);
-  // 13 Dec 2026: every 20 s, also in the background, made this the
-  // busiest URL on the server (~2,800 requests a day). Now every 60 s, and
-  // only while the app is on screen; opening a screen with the bell
-  // re-creates this provider, so the count is fresh there straight away.
+  final userId = ref.watch(authControllerProvider.select((s) => s.user?.id));
+  // 13 Dec 2026: every 20 s, also in the background (~2,800 requests a day),
+  // then every 60 s while on screen. 27 Dec 2026 it was still the busiest URL
+  // (~1,000 a day): now every 120 s while the app is on screen, and opening
+  // another screen with the bell reuses a count under 45 s old.
   var first = true;
   while (true) {
     final onScreen = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-    if (first || onScreen) {
-      first = false;
+    if (first && unreadCountMemo.isFreshFor(userId)) {
+      yield unreadCountMemo.value!;
+    } else if (first || onScreen) {
       try {
-        yield await repo.unreadCount();
+        final count = await repo.unreadCount();
+        unreadCountMemo.set(userId, count);
+        yield count;
       } catch (_) {
         // Transient network hiccup — keep the last-known count on screen and
         // just try again next tick rather than surfacing an error state for
         // what's a minor badge number.
       }
     }
-    await Future.delayed(const Duration(seconds: 60));
+    first = false;
+    await Future.delayed(unreadPollInterval);
   }
 });
 
