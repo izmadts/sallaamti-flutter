@@ -316,6 +316,12 @@ class _NikahHub extends ConsumerStatefulWidget {
 }
 
 class _NikahHubState extends ConsumerState<_NikahHub> {
+  // One load for both counselor spots (active card on top, invitation at the bottom).
+  late final Future<HiredLead?> _leadFuture = ref
+      .read(nikahHireRepositoryProvider)
+      .myLead()
+      .then<HiredLead?>((lead) => lead, onError: (_) => null);
+
   @override
   void initState() {
     super.initState();
@@ -361,7 +367,10 @@ class _NikahHubState extends ConsumerState<_NikahHub> {
           ),
         ),
         const SizedBox(height: 8),
-        const _CounselorSection(),
+        // Owner, 27 Dec 2026: the "Nikah Counselor help?" invitation sits at the
+        // very bottom so ordinary members don't mistake it for the main path;
+        // an already assigned counselor's card stays here on top.
+        _CounselorSection(lead: _leadFuture, invite: false),
         const SizedBox(height: 20),
         _HubTile(
           emoji: '🔎',
@@ -418,6 +427,8 @@ class _NikahHubState extends ConsumerState<_NikahHub> {
           subtitle: l10n.nikahFaqsSubtitle,
           onTap: () => context.push('/faq/nikah'),
         ),
+        const SizedBox(height: 12),
+        _CounselorSection(lead: _leadFuture, invite: true),
       ],
     );
   }
@@ -615,7 +626,13 @@ class _ErrorView extends StatelessWidget {
 // card once a Lead exists. Self-contained (own load/error state) so it
 // doesn't complicate NikahHomeScreen's own profile-status loading above.
 class _CounselorSection extends ConsumerStatefulWidget {
-  const _CounselorSection();
+  const _CounselorSection({required this.lead, required this.invite});
+
+  final Future<HiredLead?> lead;
+
+  /// true: only the "Nikah Counselor help?" invitation (no lead yet);
+  /// false: only the assigned counselor's card (lead exists).
+  final bool invite;
 
   @override
   ConsumerState<_CounselorSection> createState() => _CounselorSectionState();
@@ -633,8 +650,7 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
 
   Future<void> _load() async {
     try {
-      final repo = ref.read(nikahHireRepositoryProvider);
-      final lead = await repo.myLead();
+      final lead = await widget.lead;
       if (mounted) setState(() => _lead = lead);
     } catch (_) {
       // Non-fatal — the invitation card just shows as a fallback, same as
@@ -653,6 +669,7 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
     final lead = _lead;
 
     if (lead == null) {
+      if (!widget.invite) return const SizedBox.shrink();
       return Card(
         color: primary.withValues(alpha: 0.06),
         child: ListTile(
@@ -675,6 +692,8 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
         ),
       );
     }
+
+    if (widget.invite) return const SizedBox.shrink();
 
     final counselor = lead.counselor;
     final status = switch (lead.packagePaymentStatus) {
