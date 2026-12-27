@@ -91,10 +91,9 @@ class WallItem {
 
   bool get isPoll => pollResults != null;
 
-  bool get isDuaRequest => type == 'dua' && (kind ?? 'dua') == 'dua';
-
-  // A dua request asks for Ameen, so one tap there says Ameen.
-  String get defaultReaction => isDuaRequest ? 'ameen' : 'like';
+  // One kind of member post since 27 Dec 2026: one tap is always Like
+  // (Ameen, MashaAllah… stay in the long-press list).
+  String get defaultReaction => 'like';
 
   int get reactionTotal => reactionCounts.values.fold(0, (a, b) => a + b);
 
@@ -310,11 +309,11 @@ class WallRepository {
   // Returns 'approved' (Level 3+ post straight away) or 'pending' (reviewed first).
   // clientRef: the same value for every retry of one post, so a try that
   // reached the server but timed out on the way back is not posted twice.
-  Future<String> submitDua({required String body, String kind = 'general', bool isAnonymous = false, List<File> images = const [], String? clientRef}) async {
+  Future<String> submitDua({required String body, bool isAnonymous = false, List<File> images = const [], String? clientRef}) async {
     final data = await _client.postMultipart('/wall/dua', fields: {
       'body': body,
       'client_ref': clientRef,
-      'kind': kind,
+      'kind': 'general', // one kind of member post (27 Dec 2026)
       'is_anonymous': isAnonymous,
     }, files: {
       if (images.isNotEmpty) 'images[]': images,

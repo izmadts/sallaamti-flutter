@@ -11,7 +11,8 @@ import 'wall_item_card.dart';
 
 // One Wall post or dua on its own page, Facebook style (Wall v2, 26 Dec
 // 2026): the whole post, every comment open under it with a box to write
-// one, then a few more posts. Tapping a post's text, time or comment count
+// one, then only a small "see the whole Wall" button (owner, 27 Dec: no feed
+// under the post; also saves a feed call per open). Tapping a post's text, time or comment count
 // opens this, and so does a comment/reaction/new-post notification
 // (?comments=1 puts the cursor in the comment box).
 class WallItemScreen extends ConsumerStatefulWidget {
@@ -26,7 +27,6 @@ class WallItemScreen extends ConsumerStatefulWidget {
 
 class _WallItemScreenState extends ConsumerState<WallItemScreen> {
   WallItem? _item;
-  List<WallItem> _more = [];
   bool _loading = true;
   String? _error;
   // Bumped to put the cursor in the comment box again.
@@ -36,7 +36,6 @@ class _WallItemScreenState extends ConsumerState<WallItemScreen> {
   void initState() {
     super.initState();
     _load();
-    _loadMore();
   }
 
   Future<void> _load() async {
@@ -54,19 +53,6 @@ class _WallItemScreenState extends ConsumerState<WallItemScreen> {
       if (mounted) setState(() => _error = AppLocalizations.of(context)!.errorGeneric);
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  // A few more posts under this one; nothing shown if they don't load.
-  Future<void> _loadMore() async {
-    try {
-      final page = await ref.read(wallRepositoryProvider).feed();
-      if (!mounted) return;
-      setState(() {
-        _more = page.items.where((i) => !(i.type == widget.type && i.id == widget.id)).take(4).toList();
-      });
-    } catch (_) {
-      // Optional extra; the post itself is what matters here.
     }
   }
 
@@ -149,27 +135,18 @@ class _WallItemScreenState extends ConsumerState<WallItemScreen> {
         ),
       ],
       footerSlivers: [
-        if (_more.isNotEmpty) ...[
-          const SliverToBoxAdapter(child: Divider(height: 28, thickness: 6, color: Color(0xFFF0F0F0))),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Text(l10n.wallMorePostsTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            sliver: SliverList.builder(
-              itemCount: _more.length,
-              itemBuilder: (context, index) => WallItemCard(
-                key: ValueKey('more-${_more[index].type}-${_more[index].id}'),
-                item: _more[index],
-                onTagTap: _openTag,
-                onChanged: (updated) => _more[index] = updated,
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => context.go('/wall'),
+                icon: const Icon(Icons.dynamic_feed_outlined, size: 18),
+                label: Text(l10n.wallSeeWholeWall),
               ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }

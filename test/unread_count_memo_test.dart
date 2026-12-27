@@ -22,6 +22,13 @@ void main() {
     expect(memo.isFreshFor(7, now: t0), isFalse);
   });
 
+  test('a push or coming back to the app drops the remembered count', () {
+    unreadCountMemo.set(7, 3);
+    expect(unreadCountMemo.isFreshFor(7), isTrue);
+    kickUnreadCount();
+    expect(unreadCountMemo.isFreshFor(7), isFalse);
+  });
+
   test('polls every two minutes', () {
     expect(unreadPollInterval, const Duration(seconds: 120));
   });

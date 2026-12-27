@@ -11,6 +11,7 @@ import '../storage/secure_store.dart';
 import '../api/api_exception.dart';
 import '../router/app_router.dart';
 import 'notification_route_resolver.dart';
+import '../../features/notifications/data/notification_repository.dart' show kickUnreadCount;
 
 // Read once by SplashScreen before it decides where to land — a cold start
 // from tapping a notification used to lose the race against the splash
@@ -95,6 +96,8 @@ void _navigateFromPushData(Map<String, dynamic> data) {
 }
 
 void _showForegroundNotification(RemoteMessage message) {
+  // A new notification: the bell's count now, not at the next poll.
+  kickUnreadCount();
   final notification = message.notification;
   if (notification == null) return;
 

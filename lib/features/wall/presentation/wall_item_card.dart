@@ -129,7 +129,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
     if (_item.media.isNotEmpty) return _item.media;
     return [
       if (_item.photoUrl != null) WallMediaItem(type: 'image', url: _item.photoUrl!),
-      if (_item.videoUrl != null && !_item.isDuaRequest) WallMediaItem(type: 'video', url: _item.videoUrl!),
+      if (_item.videoUrl != null) WallMediaItem(type: 'video', url: _item.videoUrl!),
     ];
   }
 
@@ -225,8 +225,7 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
   }
 
   String get _shareText {
-    final l10n = AppLocalizations.of(context)!;
-    final caption = _item.isDuaRequest ? l10n.wallDuaShareCaption : (_item.title ?? stripHtmlToText(_item.body));
+    final caption = _item.title ?? stripHtmlToText(_item.body);
     final short = caption.length > 160 ? '${caption.substring(0, 157)}…' : caption;
     return '$short\n\n${_item.shareUrl}';
   }
@@ -251,15 +250,14 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isDua = _item.isDuaRequest;
     final media = _media;
 
+    // One kind of member post (27 Dec 2026): no separate purple dua card.
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: isDua ? const Color(0xFFF7F3FC) : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: isDua ? Border.all(color: const Color(0xFFDCD0F0)) : null,
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       clipBehavior: Clip.antiAlias,
@@ -313,7 +311,6 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
       );
 
   Widget _header(AppLocalizations l10n) {
-    final isDua = _item.isDuaRequest;
     final isTeam = _item.type == 'post';
     final level = _item.author?.level;
     return Row(
@@ -324,9 +321,9 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
             url: _item.author?.avatar,
             level: level,
             radius: 19,
-            backgroundColor: isDua ? const Color(0xFF6D4AAE).withValues(alpha: 0.15) : Colors.teal.withValues(alpha: 0.1),
+            backgroundColor: Colors.teal.withValues(alpha: 0.1),
             fallback: Text(
-              _item.isAnonymous ? '🤲' : (_item.author?.name.characters.first ?? (isTeam ? 'س' : '?')),
+              _item.isAnonymous ? '👤' : (_item.author?.name.characters.first ?? (isTeam ? 'س' : '?')),
               style: const TextStyle(fontSize: 14),
             ),
           ),
@@ -358,7 +355,6 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
             ],
           ),
         ),
-        if (isDua) const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('🤲', style: TextStyle(fontSize: 20))),
         if (_item.kind == 'milestone') const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('🏅', style: TextStyle(fontSize: 20))),
         if (_item.type == 'post' && _media.isNotEmpty)
           IconButton(
@@ -381,11 +377,11 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
   }
 
   Widget _body(AppLocalizations l10n, {required bool hasMedia}) {
-    final isDua = _item.isDuaRequest;
+    final text = stripHtmlToText(_item.body);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!isDua && (_item.title ?? '').isNotEmpty) ...[
+        if ((_item.title ?? '').isNotEmpty) ...[
           GestureDetector(
             onTap: _openPost,
             child: Text(_item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -394,11 +390,12 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
         ],
         // A 'post' body can be HTML from the web admin panel: plain text here.
         // With no photo, a double-tap on the text gives the reaction instead.
-        Stack(
+        // A photo-only post has no text: nothing to show above the photo.
+        if (text.trim().isNotEmpty || !hasMedia) Stack(
           clipBehavior: Clip.none,
           children: [
             WallPostText(
-              text: stripHtmlToText(_item.body),
+              text: text,
               collapsedLines: widget.fullView ? null : 6,
               onTagTap: widget.onTagTap,
               onTap: widget.fullView ? null : _openPost,
@@ -406,7 +403,6 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
               style: TextStyle(
                 fontSize: 14.5,
                 height: 1.45,
-                fontStyle: isDua ? FontStyle.italic : FontStyle.normal,
                 color: Colors.black87,
               ),
             ),

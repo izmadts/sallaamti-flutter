@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -113,6 +115,26 @@ void refreshUnreadCount(WidgetRef ref) {
   ref.invalidate(unreadNotificationCountProvider);
 }
 
+// Cuts the wait to the next ask short: a push arrived, or the app came back
+// to the screen (owner list, 27 Dec 2026: count at once, not at the next tick).
+Completer<void>? _unreadWait;
+
+void kickUnreadCount() {
+  unreadCountMemo.clear();
+  final wait = _unreadWait;
+  _unreadWait = null;
+  if (wait != null && !wait.isCompleted) wait.complete();
+}
+
+Future<void> _waitForNextUnreadAsk() {
+  final wait = Completer<void>();
+  _unreadWait = wait;
+  final timer = Timer(unreadPollInterval, () {
+    if (!wait.isCompleted) wait.complete();
+  });
+  return wait.future.whenComplete(timer.cancel);
+}
+
 final unreadNotificationCountProvider = StreamProvider.autoDispose<int>((ref) async* {
   final repo = ref.watch(notificationRepositoryProvider);
   final userId = ref.watch(authControllerProvider.select((s) => s.user?.id));
@@ -120,6 +142,10 @@ final unreadNotificationCountProvider = StreamProvider.autoDispose<int>((ref) as
   // then every 60 s while on screen. 27 Dec 2026 it was still the busiest URL
   // (~1,000 a day): now every 120 s while the app is on screen, and opening
   // another screen with the bell reuses a count under 45 s old.
+  // Back on screen after the background: ask once at once (nothing is asked
+  // while the app is in the background).
+  final lifecycle = AppLifecycleListener(onResume: kickUnreadCount);
+  ref.onDispose(lifecycle.dispose);
   var first = true;
   while (true) {
     final onScreen = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -137,7 +163,7 @@ final unreadNotificationCountProvider = StreamProvider.autoDispose<int>((ref) as
       }
     }
     first = false;
-    await Future.delayed(unreadPollInterval);
+    await _waitForNextUnreadAsk();
   }
 });
 

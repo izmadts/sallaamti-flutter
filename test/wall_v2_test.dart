@@ -65,8 +65,8 @@ void main() {
     });
   });
 
-  test('default reaction: Ameen on a dua request, Like elsewhere', () {
-    expect(_item(type: 'dua', kind: 'dua').defaultReaction, 'ameen');
+  test('default reaction is Like on every post (one kind of post)', () {
+    expect(_item(type: 'dua', kind: 'dua').defaultReaction, 'like');
     expect(_item(type: 'dua', kind: 'general').defaultReaction, 'like');
     expect(_item().defaultReaction, 'like');
   });
