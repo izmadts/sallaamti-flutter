@@ -226,6 +226,8 @@
   "bankTransferMethodLabel": "Bank Transfer",
   "nikahPaymentScreenshotLabel": "Payment Screenshot",
   "paymentMethodLabel": "Payment Method",
+  "nikahWhyVerifyTitle": "🛡️ Every member must be verified",
+  "nikahWhyVerifyMessage": "Verification is required for every member. This step shows your seriousness: only serious, verified members can see profiles and send proposals, so families can trust each other. After you are verified, the next step is a Nikah Counselor if you want one.",
   "nikahPreferCounselorTitle": "🤝 Prefer a dedicated Nikah Counselor?",
   "nikahPreferCounselorMessage": "A consultant can search for matches, review proposals with you, and guide your family through the process instead.",
   "nikahBrowseCounselorsButton": "Browse Nikah Counselors",

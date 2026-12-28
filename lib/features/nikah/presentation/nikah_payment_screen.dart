@@ -245,6 +245,24 @@ class _NikahPaymentScreenState extends ConsumerState<NikahPaymentScreen> {
                 ErrorBanner(message: _error!),
                 const SizedBox(height: 16),
               ],
+              // Owner, 29 Dec 2026: say plainly why this step is required.
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFF059669), width: 1.5),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.nikahWhyVerifyTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF065F46))),
+                    const SizedBox(height: 6),
+                    Text(l10n.nikahWhyVerifyMessage, style: const TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF064E3B))),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -367,33 +385,8 @@ class _NikahPaymentScreenState extends ConsumerState<NikahPaymentScreen> {
                       : Text(l10n.nikahSubmitPaymentProof),
                 ),
               ],
-              const SizedBox(height: 28),
-              const Divider(),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.nikahPreferCounselorTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.nikahPreferCounselorMessage,
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () async {
-                          await context.push('/nikah/counselor/pick');
-                          _loadLead();
-                        },
-                        child: Text(l10n.nikahBrowseCounselorsButton),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              // Owner, 29 Dec 2026: no Nikah Counselor offer here. A counselor
+              // is the next step, only for verified members.
             ],
           ),
         ),

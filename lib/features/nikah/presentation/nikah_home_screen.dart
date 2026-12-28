@@ -428,7 +428,10 @@ class _NikahHubState extends ConsumerState<_NikahHub> {
           onTap: () => context.push('/faq/nikah'),
         ),
         const SizedBox(height: 12),
-        _CounselorSection(lead: _leadFuture, invite: true),
+        // Owner, 29 Dec 2026: a Nikah Counselor is the next step after
+        // verification, so only verified members are invited.
+        if (profile.verificationStatus == 'verified')
+          _CounselorSection(lead: _leadFuture, invite: true),
       ],
     );
   }
