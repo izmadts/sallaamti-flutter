@@ -32,7 +32,53 @@ final journeyRepositoryProvider = Provider((ref) => JourneyRepository(ref.watch(
 // Watches the language: the top bar's level picture keeps this alive the whole
 // session, so without it today's verse/hadith stayed in the old language until
 // the app was restarted. The new X-Locale is saved before the state changes.
-final journeyProvider = FutureProvider.autoDispose<Journey>((ref) {
-  ref.watch(localeControllerProvider);
-  return ref.watch(journeyRepositoryProvider).show();
+// 29 Dec 2026 (server load): /journey was the third busiest URL (449 a day),
+// asked again on every app resume and every screen with the level picture.
+// A journey under 60 s old, for the same member and language, is reused.
+// Finishing a task here (read, invite code) or pulling to refresh asks the
+// server at once: refreshJourney().
+const journeyReuseWindow = Duration(seconds: 60);
+
+class JourneyMemo<T> {
+  String? key;
+  T? value;
+  DateTime? fetchedAt;
+
+  T? freshFor(String forKey, {DateTime? now}) =>
+      value != null && fetchedAt != null && key == forKey &&
+              (now ?? DateTime.now()).difference(fetchedAt!) < journeyReuseWindow
+          ? value
+          : null;
+
+  void set(String forKey, T journey, {DateTime? now}) {
+    key = forKey;
+    value = journey;
+    fetchedAt = now ?? DateTime.now();
+  }
+
+  void clear() {
+    value = null;
+    fetchedAt = null;
+  }
+}
+
+final journeyMemo = JourneyMemo<Journey>();
+
+final journeyProvider = FutureProvider.autoDispose<Journey>((ref) async {
+  final locale = ref.watch(localeControllerProvider);
+  final userId = ref.watch(authControllerProvider.select((s) => s.user?.id));
+  final key = '$userId:${locale?.languageCode}';
+  final repo = ref.watch(journeyRepositoryProvider);
+  final memo = journeyMemo.freshFor(key);
+  if (memo != null) return memo;
+  final journey = await repo.show();
+  journeyMemo.set(key, journey);
+  return journey;
 });
+
+// Something changed the journey (a task done, a code added) or the member
+// pulled to refresh: ask the server, not the memo.
+void refreshJourney(WidgetRef ref) {
+  journeyMemo.clear();
+  ref.invalidate(journeyProvider);
+}

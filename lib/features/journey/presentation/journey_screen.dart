@@ -54,11 +54,14 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
       appBar: AppBar(title: Text(l10n.journeyTitle)),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => RetryErrorView(message: e is ApiException ? e.message : l10n.errorGeneric, onRetry: () => ref.invalidate(journeyProvider)),
+        error: (e, _) => RetryErrorView(message: e is ApiException ? e.message : l10n.errorGeneric, onRetry: () => refreshJourney(ref)),
         data: (j) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _maybeCelebrate(j));
           return RefreshIndicator(
-            onRefresh: () => ref.refresh(journeyProvider.future),
+            onRefresh: () {
+              journeyMemo.clear();
+              return ref.refresh(journeyProvider.future);
+            },
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [

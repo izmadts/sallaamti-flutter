@@ -27,7 +27,8 @@ class _JourneyActionIconState extends ConsumerState<JourneyActionIcon> with Sing
     WidgetsBinding.instance.addObserver(this);
   }
 
-  // Tasks done elsewhere (a lesson, a comment) show when the app comes back.
+  // Tasks done elsewhere (a lesson, a comment) show when the app comes back
+  // (a journey under 60 s old is reused, see journeyMemo).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) ref.invalidate(journeyProvider);

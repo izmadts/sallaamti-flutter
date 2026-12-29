@@ -24,7 +24,7 @@ class _DailyTasksCardState extends ConsumerState<DailyTasksCard> {
     setState(() => _busy = true);
     try {
       await ref.read(journeyRepositoryProvider).markRead();
-      ref.invalidate(journeyProvider);
+      refreshJourney(ref);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.dailyTasksTryAgain)));

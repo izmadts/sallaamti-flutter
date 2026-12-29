@@ -39,7 +39,7 @@ class _InviteCardState extends ConsumerState<InviteCard> {
       if (!mounted) return;
       setState(() => _added = true);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.inviteCodeAdded)));
-      ref.invalidate(journeyProvider);
+      refreshJourney(ref);
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
     } catch (_) {

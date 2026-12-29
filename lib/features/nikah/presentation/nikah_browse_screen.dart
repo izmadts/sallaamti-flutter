@@ -439,25 +439,16 @@ class _RestrictedBrowseHeader extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: onOpenFilters,
-                icon: const Icon(Icons.tune, color: Colors.white),
-                label: Text(l10n.nikahFilter, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 8),
-              // Expanded (not a bare OutlinedButton) so long text or a wider
-              // system font scale shrinks/wraps instead of silently
-              // overflowing off-screen with no release-mode warning.
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _promptRestriction(context, restriction),
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white), foregroundColor: Colors.white),
-                  child: Text(l10n.nikahHireCounselorAction, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-              ),
-            ],
+          // Owner, 29 Dec 2026: no "Hire Nikah Counselor" here, only Filter and
+          // the make-profile button above. The counselor invitation shows only
+          // at the bottom of the Nikah screen once the profile is made.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onOpenFilters,
+              icon: const Icon(Icons.tune, color: Colors.white),
+              label: Text(l10n.nikahFilter, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            ),
           ),
         ],
       ),
