@@ -6,6 +6,7 @@ import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../journey/presentation/level_avatar.dart';
 import '../data/wall_repository.dart';
+import 'wall_report_sheet.dart';
 import 'wall_text.dart';
 
 // A post's whole comment thread with the "Write a comment" box under it:
@@ -342,6 +343,7 @@ class _WallCommentsThreadState extends ConsumerState<WallCommentsThread> {
       onReply: canReply ? () => _reply(comment) : null,
       onEdit: comment.canEdit ? () => _startEdit(comment) : null,
       onDelete: comment.canEdit ? () => _delete(comment) : null,
+      onReport: comment.canEdit ? null : () => showWallReportSheet(context, type: 'comment', id: comment.id),
       onSaveEdit: () => _saveEdit(comment),
       onCancelEdit: () => setState(() => _editingId = null),
     );
@@ -356,6 +358,8 @@ class WallCommentTile extends StatelessWidget {
   final VoidCallback? onReply;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  // C4 (30 Dec 2026): someone else's comment.
+  final VoidCallback? onReport;
   final VoidCallback? onSaveEdit;
   final VoidCallback? onCancelEdit;
 
@@ -368,6 +372,7 @@ class WallCommentTile extends StatelessWidget {
     this.onReply,
     this.onEdit,
     this.onDelete,
+    this.onReport,
     this.onSaveEdit,
     this.onCancelEdit,
   });
@@ -439,6 +444,7 @@ class WallCommentTile extends StatelessWidget {
                           if (onReply != null) _MetaAction(label: l10n.replyLabel, style: meta, onTap: onReply!),
                           if (onEdit != null) _MetaAction(label: l10n.editButton, style: meta.copyWith(color: primary), onTap: onEdit!),
                           if (onDelete != null) _MetaAction(label: l10n.deleteButton, style: meta.copyWith(color: Colors.red.shade600), onTap: onDelete!),
+                          if (onReport != null) _MetaAction(label: l10n.wallReportAction, style: meta.copyWith(color: Colors.grey.shade500), onTap: onReport!),
                         ],
                       ),
               ),

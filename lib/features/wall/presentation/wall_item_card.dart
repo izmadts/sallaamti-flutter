@@ -11,6 +11,7 @@ import '../data/wall_repository.dart';
 import 'wall_comments_thread.dart';
 import 'wall_media_carousel.dart';
 import 'wall_media_download.dart';
+import 'wall_report_sheet.dart';
 import 'wall_text.dart';
 
 // One Wall post or dua, the way the website's Wall v2 shows it (26 Dec
@@ -372,6 +373,23 @@ class _WallItemCardState extends ConsumerState<WallItemCard> with SingleTickerPr
             color: _item.isSaved ? const Color(0xFFB8962E) : Colors.grey.shade600,
           ),
         ),
+        // C4 (30 Dec 2026): Report, only on other people's posts.
+        if (!_item.isMine)
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, size: 21, color: Colors.grey.shade600),
+            onSelected: (_) => showWallReportSheet(context, type: _item.type, id: _item.id),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'report',
+                child: Row(children: [
+                  Icon(Icons.flag_outlined, size: 20, color: Colors.red.shade600),
+                  const SizedBox(width: 10),
+                  Text(l10n.wallReportAction),
+                ]),
+              ),
+            ],
+          ),
       ],
     );
   }

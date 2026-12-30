@@ -1400,5 +1400,15 @@
   "scoreNextCourse": "آپ کا اگلا قرآن کورس",
   "scoreAllQuranCourses": "تمام قرآن کورسز دیکھیں",
   "scoreQuranCourses": "قرآن کورسز",
-  "scoreCoursesDone": "{count} قرآن کورس مکمل"
+  "scoreCoursesDone": "{count} قرآن کورس مکمل",
+  "wallReportAction": "رپورٹ کریں",
+  "wallReportTitle": "اس پوسٹ کی رپورٹ کریں",
+  "wallReportCommentTitle": "اس تبصرے کی رپورٹ کریں",
+  "wallReportWhy": "آپ رپورٹ کیوں کر رہے ہیں؟",
+  "wallReportHint": "ہماری ٹیم ہر رپورٹ دیکھتی ہے۔",
+  "wallReportNote": "مزید تفصیل (اختیاری)",
+  "wallReportSend": "رپورٹ بھیجیں",
+  "wallReportPickReason": "پہلے وجہ چنیں۔",
+  "wallReportError": "رپورٹ نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔",
+  "wallReportThanks": "شکریہ۔ ہماری ٹیم اسے دیکھے گی۔"
 }

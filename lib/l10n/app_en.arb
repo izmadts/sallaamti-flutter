@@ -1499,5 +1499,15 @@
   "scoreAllQuranCourses": "See all Quran courses",
   "scoreQuranCourses": "Quran courses",
   "scoreCoursesDone": "{count} Quran courses completed",
-  "@scoreCoursesDone": {"placeholders": {"count": {"type": "int"}}}
+  "@scoreCoursesDone": {"placeholders": {"count": {"type": "int"}}},
+  "wallReportAction": "Report",
+  "wallReportTitle": "Report this post",
+  "wallReportCommentTitle": "Report this comment",
+  "wallReportWhy": "Why are you reporting it?",
+  "wallReportHint": "Our team checks every report.",
+  "wallReportNote": "More details (optional)",
+  "wallReportSend": "Send report",
+  "wallReportPickReason": "Choose a reason first.",
+  "wallReportError": "The report could not be sent. Please try again.",
+  "wallReportThanks": "Thank you. Our team will look at it."
 }

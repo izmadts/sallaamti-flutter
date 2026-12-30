@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/services/play_review_prompt.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/modules.dart';
@@ -29,6 +30,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptPasswordChange());
+    // C4 (30 Dec 2026): Google Play's in-app review, for members who keep coming back.
+    PlayReviewPrompt.dashboardOpened();
   }
 
   void _maybePromptPasswordChange() {

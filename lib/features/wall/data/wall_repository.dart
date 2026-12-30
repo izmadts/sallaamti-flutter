@@ -148,7 +148,13 @@ class WallItem {
     this.shareUrl,
     this.pollResults,
     this.myPollVote,
+    this.isMine = false,
   });
+
+  // C4 (30 Dec 2026): Report shows only on other people's posts. Older
+  // servers leave it out (false): the server still refuses a report on
+  // your own post with a clear message.
+  final bool isMine;
 
   WallItem copyWith({
     Map<String, int>? reactionCounts,
@@ -184,6 +190,7 @@ class WallItem {
         shareUrl: shareUrl,
         pollResults: pollResults ?? this.pollResults,
         myPollVote: myPollVote ?? this.myPollVote,
+        isMine: isMine,
       );
 
   factory WallItem.fromJson(Map<String, dynamic> json) => WallItem(
@@ -212,6 +219,7 @@ class WallItem {
             ? _asList(json['poll_results']).map((e) => PollOption.fromJson(Map<String, dynamic>.from(e as Map))).toList()
             : null,
         myPollVote: _asInt(json['my_poll_vote']),
+        isMine: json['is_mine'] as bool? ?? false,
       );
 }
 
@@ -368,6 +376,22 @@ class WallRepository {
 
   Future<void> deleteComment(int commentId) async {
     await _client.delete('/wall/comments/$commentId');
+  }
+
+  // C4 (30 Dec 2026): report a post / dua (type 'dua' | 'post') or a
+  // comment (type 'comment'). Returns the server's thank-you line.
+  Future<List<(String, String)>> reportReasons() async {
+    final data = await _client.get('/wall/report-reasons');
+    return _asList(data['reasons'])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .map((m) => (m['value'].toString(), m['label'].toString()))
+        .toList();
+  }
+
+  Future<String> report(String type, int id, {required String reason, String? note}) async {
+    final path = type == 'comment' ? '/wall/comments/$id/report' : '/wall/$type/$id/report';
+    final data = await _client.post(path, data: {'reason': reason, if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+    return data['message']?.toString() ?? '';
   }
 }
 
