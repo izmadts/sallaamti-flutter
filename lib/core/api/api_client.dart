@@ -51,6 +51,9 @@ class ApiClient {
         }
         // Lets the server send newer data only to builds that can read it.
         options.headers['X-App-Build'] = await _appBuild();
+        // 30 Dec 2026: our own name, not Dart's default "Dart/3.x (dart:io)",
+        // which the hosting firewall (Imunify360) can take for a bot.
+        options.headers['User-Agent'] = 'SallaamtiApp/${options.headers['X-App-Build']} (Android)';
         handler.next(options);
       },
     ));
