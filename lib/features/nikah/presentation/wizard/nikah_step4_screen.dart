@@ -61,7 +61,7 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
     _prefOtherController.text = profile.prefOther ?? '';
     // An old free-text value that is not one of the options is dropped, so
     // the member picks again from the list.
-    _prefEducation = educationLevels.contains(profile.prefEducation) ? profile.prefEducation : null;
+    _prefEducation = profile.prefEducation == prefAny || educationLevels.contains(profile.prefEducation) ? profile.prefEducation : null;
     _prefSectAny = profile.prefSectAny;
     _prefMaritalAny = profile.prefMaritalStatusAny;
     _prefSects.addAll(profile.prefSectList.where(sectOptions.contains));
@@ -103,6 +103,11 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
     }
     if (!_prefMaritalAny && _prefMarital.isEmpty) {
       setState(() => _error = l10n.nikahPleaseSelectPrefMarital);
+      return;
+    }
+    // Owner, 1 Jan 2027: minimum education is required too (Any is fine).
+    if (_prefEducation == null) {
+      setState(() => _error = l10n.nikahPleaseSelectMinEducation);
       return;
     }
 
@@ -244,10 +249,14 @@ class _NikahStep4ScreenState extends ConsumerState<NikahStep4Screen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _prefEducation,
-            decoration: InputDecoration(labelText: l10n.nikahPreferredEducationLabel),
+            decoration: InputDecoration(
+              label: requiredLabel(l10n.nikahPreferredEducationLabel),
+              helperText: l10n.nikahMinEducationHelper,
+              helperMaxLines: 2,
+            ),
             isExpanded: true,
             items: [
-              DropdownMenuItem(value: null, child: Text(l10n.anyOptionLabel)),
+              DropdownMenuItem(value: prefAny, child: Text(l10n.anyOptionLabel)),
               ...educationLevels
                   .where((e) => e != 'Other')
                   .map((e) => DropdownMenuItem(value: e, child: Text(educationLabel(l10n, e)))),

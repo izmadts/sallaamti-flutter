@@ -15,6 +15,10 @@ import 'email_verification_gate.dart';
 class ApiClient {
   late final Dio _dio;
 
+  /// Owner, 1 Jan 2027: set by AppUpdateWatcher; called when the server
+  /// answers 426 (this build is below the admin's minimum).
+  static void Function()? onUpdateRequired;
+
   ApiClient() {
     _dio = Dio(BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
@@ -147,6 +151,7 @@ class ApiClient {
           e.type == DioExceptionType.receiveTimeout) {
         throw ApiException.timeout(urdu: urdu);
       }
+      if (e.response?.statusCode == 426) onUpdateRequired?.call();
       final exception = ApiException.fromResponseData(e.response?.data, e.response?.statusCode, urdu: urdu);
       // 16 Nov 2026 fix — pop the verification dialog itself the instant
       // this specific block happens, anywhere in the app, instead of

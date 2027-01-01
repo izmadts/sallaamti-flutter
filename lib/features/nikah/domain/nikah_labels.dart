@@ -97,6 +97,7 @@ String educationLabel(AppLocalizations l10n, String value) => {
       'Madrassah / Islamic Education': l10n.educationMadrassah,
       'N/A': l10n.educationNotApplicable,
       'Other': l10n.otherLabel,
+      prefAny: l10n.anyOptionLabel,
     }[value] ?? value;
 
 Map<String, String> prayerOptions(AppLocalizations l10n) => {

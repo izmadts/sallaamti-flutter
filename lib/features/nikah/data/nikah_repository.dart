@@ -39,6 +39,10 @@ class NikahProfileDetail {
   final NikahContactInfo? contact;
   // Ready-made WhatsApp/social text (no name/contact/photo), from the API.
   final String? shareText;
+  // Owner, 1 Jan 2027: false when I don't meet this profile's requirements
+  // (the labels say which), so the app shows why instead of the button.
+  final bool canSendInterest;
+  final List<String> requirementsFailedLabels;
   NikahProfileDetail({
     required this.profile,
     required this.matchPercentage,
@@ -49,6 +53,8 @@ class NikahProfileDetail {
     this.hasAcceptedInterest = false,
     this.contact,
     this.shareText,
+    this.canSendInterest = true,
+    this.requirementsFailedLabels = const [],
   });
 }
 
@@ -169,6 +175,8 @@ class NikahRepository {
       hasAcceptedInterest: data['has_accepted_interest'] as bool? ?? false,
       contact: data['contact'] != null ? NikahContactInfo.fromJson(Map<String, dynamic>.from(data['contact'] as Map)) : null,
       shareText: data['share_text'] as String?,
+      canSendInterest: data['can_send_interest'] as bool? ?? true,
+      requirementsFailedLabels: (data['requirements_failed_labels'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     );
   }
 
@@ -190,6 +198,12 @@ class NikahRepository {
   Future<void> acceptInterest(int interestId) => _client.post('/nikah/interests/$interestId/accept');
   Future<void> declineInterest(int interestId) => _client.post('/nikah/interests/$interestId/decline');
   Future<void> cancelInterest(int interestId) => _client.delete('/nikah/interests/$interestId/cancel');
+
+  // Owner, 1 Jan 2027: "doesn't meet my requirements". Declines it too.
+  Future<String?> reportInterest(int interestId, {String? note}) async {
+    final data = await _client.post('/nikah/interests/$interestId/report', data: {if (note != null && note.isNotEmpty) 'note': note});
+    return data['message'] as String?;
+  }
 
   // Replacement for the public /p/{lead} link's proposal/consent
   // self-service, now that a client has a real app account — see

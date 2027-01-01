@@ -9,6 +9,7 @@ import '../../features/auth/presentation/otp_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/update_required_screen.dart';
+import '../update/app_version_checker.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/auth/state/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
@@ -154,7 +155,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(
         path: '/update-required',
-        builder: (context, state) => UpdateRequiredScreen(updateUrl: state.extra as String?),
+        builder: (context, state) {
+          final extra = state.extra;
+          return extra is AppUpdateStatus
+              ? UpdateRequiredScreen(updateUrl: extra.updateUrl, notesUr: extra.notesUr, notesEn: extra.notesEn)
+              : UpdateRequiredScreen(updateUrl: extra is String ? extra : null);
+        },
       ),
       GoRoute(path: '/language', builder: (context, state) => const LanguageScreen()),
       GoRoute(

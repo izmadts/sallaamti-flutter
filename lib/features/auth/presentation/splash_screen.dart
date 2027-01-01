@@ -36,7 +36,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       // complete doesn't block forever either.
       if (updateStatus.isLoading) return;
       if (updateStatus.valueOrNull?.updateRequired == true) {
-        context.go('/update-required', extra: updateStatus.value!.updateUrl);
+        context.go('/update-required', extra: updateStatus.value!);
         return;
       }
 

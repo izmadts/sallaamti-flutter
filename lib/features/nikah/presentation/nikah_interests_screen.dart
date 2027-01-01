@@ -26,6 +26,9 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
   List<NikahInterest> _sent = [];
   bool _loading = true;
   String? _error;
+  // Owner, 1 Jan 2027: received interests in two parts, those who meet my
+  // requirements first (0) and the rest (1).
+  int _receivedPart = 0;
 
   @override
   void initState() {
@@ -125,6 +128,98 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
     }
   }
 
+  Future<void> _report(NikahInterest interest) async {
+    final l10n = AppLocalizations.of(context)!;
+    final noteController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.nikahReportRequirementsTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.nikahReportRequirementsMessage),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteController,
+              maxLength: 500,
+              maxLines: 2,
+              decoration: InputDecoration(labelText: l10n.nikahReportNoteOptional),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.nikahReportButton),
+          ),
+        ],
+      ),
+    );
+    final note = noteController.text.trim();
+    noteController.dispose();
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final message = await ref.read(nikahRepositoryProvider).reportInterest(interest.interestId, note: note);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          backgroundColor: Colors.green.shade700,
+          content: Text(message ?? l10n.nikahReportDone),
+        ));
+      }
+      _load();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    }
+  }
+
+  Widget _receivedTab() {
+    final l10n = AppLocalizations.of(context)!;
+    final meets = _received.where((i) => i.meetsRequirements).toList();
+    final others = _received.where((i) => !i.meetsRequirements).toList();
+    // Nobody outside my requirements (or an older server): one plain list.
+    if (others.isEmpty) return _list(_received, showActions: true);
+
+    final color = Theme.of(context).colorScheme.primary;
+    Widget chip(int part, String label, int count, IconData icon) => ChoiceChip(
+          avatar: Icon(icon, size: 18, color: _receivedPart == part ? Colors.white : color),
+          label: Text('$label ($count)'),
+          selected: _receivedPart == part,
+          showCheckmark: false,
+          selectedColor: color,
+          labelStyle: TextStyle(color: _receivedPart == part ? Colors.white : color, fontWeight: FontWeight.w700),
+          onSelected: (_) => setState(() => _receivedPart = part),
+        );
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              chip(0, l10n.nikahMeetsMyRequirementsTab, meets.length, Icons.verified_outlined),
+              chip(1, l10n.nikahOthersTab, others.length, Icons.inbox_outlined),
+            ],
+          ),
+        ),
+        if (_receivedPart == 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(l10n.nikahOthersTabHint, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          ),
+        Expanded(child: _list(_receivedPart == 0 ? meets : others, showActions: true)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -153,7 +248,7 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                   ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
                   : TabBarView(
                       children: [
-                        _list(_received, showActions: true),
+                        _receivedTab(),
                         _list(_sent, showActions: false, allowCancel: true),
                       ],
                     ),
@@ -219,6 +314,13 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                                   Text(interest.profession!, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
                                 const SizedBox(height: 4),
                                 _StatusPill(status: interest.status, blocked: interest.blocked),
+                                if (showActions && !interest.meetsRequirements && interest.requirementsFailedLabels.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '⚠️ ${l10n.nikahDoesNotMeetYourRequirements}: ${interest.requirementsFailedLabels.join('، ')}',
+                                    style: TextStyle(color: Colors.orange.shade800, fontSize: 12, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -261,6 +363,15 @@ class _NikahInterestsScreenState extends ConsumerState<NikahInterestsScreen> {
                             ),
                           ],
                         ),
+                        if (!interest.meetsRequirements && !interest.reported)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton.icon(
+                              onPressed: () => _report(interest),
+                              icon: Icon(Icons.flag_outlined, size: 18, color: Colors.red.shade700),
+                              label: Text(l10n.nikahReportRequirementsButton, style: TextStyle(color: Colors.red.shade700)),
+                            ),
+                          ),
                       ],
                       if (allowCancel && pendingAndActive) ...[
                         const SizedBox(height: 12),

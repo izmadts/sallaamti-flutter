@@ -10,6 +10,7 @@ import 'core/push/push_notification_service.dart';
 import 'core/router/app_router.dart';
 import 'core/state/locale_controller.dart';
 import 'core/theme/module_themes.dart';
+import 'core/update/app_version_checker.dart';
 import 'core/update/play_in_app_update.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'shared/widgets/app_bottom_nav.dart';
@@ -36,6 +37,8 @@ class SallaamtiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeControllerProvider);
+    // Re-checks the minimum build on resume and on a 426 (1 Jan 2027).
+    ref.watch(appUpdateWatcherProvider);
 
     return MaterialApp.router(
       title: 'Sallaamti',

@@ -17,6 +17,11 @@ class NikahInterest {
   final String? city;
   final String? profession;
   final String? photoUrl;
+  // Owner, 1 Jan 2027 (server build 81+): does the sender meet MY
+  // requirements? Received only; older servers leave it true.
+  final bool meetsRequirements;
+  final List<String> requirementsFailedLabels;
+  final bool reported;
 
   NikahInterest({
     required this.interestId,
@@ -30,6 +35,9 @@ class NikahInterest {
     this.city,
     this.profession,
     this.photoUrl,
+    this.meetsRequirements = true,
+    this.requirementsFailedLabels = const [],
+    this.reported = false,
   });
 
   // Declined, blocked, or pointing at a profile that no longer exists —
@@ -53,6 +61,9 @@ class NikahInterest {
       city: profile?['city'] as String?,
       profession: profile?['profession'] as String?,
       photoUrl: profile?['photo_url'] as String?,
+      meetsRequirements: json['meets_requirements'] as bool? ?? true,
+      requirementsFailedLabels: (json['requirements_failed_labels'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      reported: json['reported'] as bool? ?? false,
     );
   }
 }

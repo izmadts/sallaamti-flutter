@@ -13,6 +13,7 @@ import '../domain/nikah_profile.dart';
 import '../state/nikah_controller.dart';
 import 'nikah_share_sheet.dart';
 import 'nikah_browse_screen.dart';
+import 'requirements_reminder.dart';
 
 // "Continue Setup" opens the first wizard step that still misses a
 // required field (NikahProfile.incompleteSteps), or Review when none does.
@@ -338,6 +339,7 @@ class _NikahHubState extends ConsumerState<_NikahHub> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        RequirementsReminder(profile: profile),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

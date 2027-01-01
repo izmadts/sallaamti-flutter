@@ -329,6 +329,41 @@ class _NikahProfileDetailScreenState extends ConsumerState<NikahProfileDetailScr
                   style: TextStyle(color: Colors.grey.shade600),
                 ),
               )
+            else if (!detail.canSendInterest)
+              // Owner, 1 Jan 2027: explain instead of a button that would fail.
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.amber.shade400),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.amber.shade900),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.nikahYouDontMeetRequirements,
+                              style: TextStyle(fontWeight: FontWeight.w700, color: Colors.amber.shade900)),
+                          if (detail.requirementsFailedLabels.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(detail.requirementsFailedLabels.join('، '),
+                                  style: TextStyle(color: Colors.amber.shade900)),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(l10n.nikahYouDontMeetRequirementsHint,
+                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
             else
               ElevatedButton.icon(
                 onPressed: _sendingInterest ? null : _sendInterest,
