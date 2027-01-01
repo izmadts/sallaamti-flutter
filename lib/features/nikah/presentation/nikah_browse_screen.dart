@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/play_payments.dart';
 import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/storage/secure_store.dart';
@@ -66,6 +67,16 @@ class NikahBrowseRestriction {
 
   factory NikahBrowseRestriction.paymentPending(BuildContext context, {required bool rejected, String? amount, int? daysRemaining}) {
     final l10n = AppLocalizations.of(context)!;
+    // Google Play Payments policy: no fee, amount or payment button in the app.
+    if (!kInAppPayments) {
+      return NikahBrowseRestriction(
+        bannerTitle: l10n.nikahBrowseTeaserTitle,
+        dialogTitle: l10n.nikahVerifyPendingTitle,
+        dialogMessage: '${l10n.nikahVerifyPendingMessage}\n\n${l10n.nikahCompleteStepBeforeBrowsing}',
+        actionLabel: l10n.nikahVerifyInfoTitle,
+        actionRoute: '/nikah/payment',
+      );
+    }
     final reason = rejected ? l10n.nikahPaymentRejectedMessage : l10n.nikahPaymentDueMessage(amount ?? '');
     return NikahBrowseRestriction(
       bannerTitle: l10n.nikahBrowseTeaserTitle,
@@ -81,8 +92,8 @@ class NikahBrowseRestriction {
     final l10n = AppLocalizations.of(context)!;
     return NikahBrowseRestriction(
       bannerTitle: l10n.nikahBrowseTeaserTitle,
-      dialogTitle: l10n.nikahPaymentUnderReviewTitle,
-      dialogMessage: l10n.nikahPaymentUnderReviewMessage,
+      dialogTitle: kInAppPayments ? l10n.nikahPaymentUnderReviewTitle : l10n.nikahVerifyUnderReviewTitle,
+      dialogMessage: kInAppPayments ? l10n.nikahPaymentUnderReviewMessage : l10n.nikahVerifyUnderReviewMessage,
     );
   }
 

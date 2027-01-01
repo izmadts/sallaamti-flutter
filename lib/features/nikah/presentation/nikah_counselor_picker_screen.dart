@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/play_payments.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -115,7 +116,9 @@ class _NikahCounselorPickerScreenState extends ConsumerState<NikahCounselorPicke
       await repo.hire(counselor.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.nikahCounselorHiredMessage(counselor.name))));
-        context.pushReplacement('/nikah/counselor/package');
+        // Google Play Payments policy: no package payment in the app; the
+        // counselor talks about packages with the member directly.
+        kInAppPayments ? context.pushReplacement('/nikah/counselor/package') : context.go('/nikah');
       }
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.displayMessage)));
@@ -193,7 +196,7 @@ class _NikahCounselorPickerScreenState extends ConsumerState<NikahCounselorPicke
       padding: const EdgeInsets.all(16),
       children: [
         // Owner (20 Dec 2026): the person first, then package + payment.
-        if (widget.pendingPackage == null) ...[
+        if (widget.pendingPackage == null && kInAppPayments) ...[
           Text(l10n.nikahCounselorFirstStepsMessage, style: TextStyle(color: Colors.grey.shade800, fontWeight: FontWeight.w600, height: 1.5)),
           const SizedBox(height: 8),
         ],

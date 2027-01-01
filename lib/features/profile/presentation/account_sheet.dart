@@ -8,6 +8,7 @@ import '../../journey/data/journey_repository.dart';
 import '../../journey/presentation/level_avatar.dart';
 import '../../donation/presentation/donation_history_screen.dart';
 import 'change_password_screen.dart';
+import 'delete_account_screen.dart';
 import 'edit_profile_screen.dart';
 
 class AccountSheet extends ConsumerWidget {
@@ -125,6 +126,17 @@ class AccountSheet extends ConsumerWidget {
               ),
             ],
             const Divider(height: 1),
+            // Google Play account deletion policy (1 Jan 2027).
+            _MenuTile(
+              icon: Icons.delete_outline,
+              label: l10n.deleteAccountTitle,
+              color: Colors.grey.shade700,
+              onTap: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(MaterialPageRoute(builder: (_) => const DeleteAccountScreen()));
+              },
+            ),
             _MenuTile(
               icon: Icons.logout,
               label: l10n.logOutLabel,

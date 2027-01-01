@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/config/play_payments.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/info_pill.dart';
@@ -94,7 +95,7 @@ class _QuranLiveCourseDetailScreenState extends ConsumerState<QuranLiveCourseDet
                             const SizedBox(height: 10),
                             Text(l10n.quranLiveTeacherScheduleLabel(course.teacher?.name ?? l10n.quranLiveTeacherTba, course.classTime ?? ''), style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
                             const SizedBox(height: 4),
-                            Text('${l10n.nikahFeeAmount(course.monthlyFee)}${l10n.perMonthSuffix}', style: const TextStyle(color: Color(0xFFB8962E), fontWeight: FontWeight.w800)),
+                            if (kInAppPayments) Text('${l10n.nikahFeeAmount(course.monthlyFee)}${l10n.perMonthSuffix}', style: const TextStyle(color: Color(0xFFB8962E), fontWeight: FontWeight.w800)),
                             if (course.minAge != null || course.maxAge != null || course.genderPreference != null && course.genderPreference != 'both') ...[
                               const SizedBox(height: 10),
                               Wrap(
@@ -243,6 +244,10 @@ class _AdmissionStatusCard extends StatelessWidget {
 
     // isAssigned from here — the group is set, so it's a normal fee cycle.
     final subscription = admission.subscription;
+
+    if (!kInAppPayments && (subscription == null || subscription.paymentStatus == 'unpaid' || subscription.paymentStatus == 'rejected')) {
+      return Text(l10n.quranLiveFeeOfficeNote, style: TextStyle(color: Colors.grey.shade700, fontSize: 13));
+    }
 
     if (subscription == null || subscription.paymentStatus == 'unpaid') {
       return Column(

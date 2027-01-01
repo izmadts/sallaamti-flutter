@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/config/play_payments.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/quran_live_repository.dart';
@@ -272,6 +273,9 @@ class _QuranLiveMyClassScreenState extends ConsumerState<QuranLiveMyClassScreen>
 
   Widget _buildSubscriptionStatus(AppLocalizations l10n, QuranLiveGroupStudentInfo current) {
     final subscription = current.subscription;
+    if (!kInAppPayments && (subscription == null || subscription.paymentStatus != 'confirmed' && subscription.paymentStatus != 'submitted')) {
+      return Text(l10n.quranLiveFeeOfficeNote, style: TextStyle(color: Colors.grey.shade700));
+    }
     if (subscription == null) {
       return Text(l10n.quranLiveNoPaymentSubmittedMessage, style: TextStyle(color: Colors.red.shade600));
     }

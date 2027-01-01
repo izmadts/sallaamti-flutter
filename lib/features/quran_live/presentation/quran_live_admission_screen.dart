@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/input/smart_input.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/data/country_states_repository.dart';
+import '../../../core/config/play_payments.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/required_label.dart';
@@ -166,7 +167,7 @@ class _QuranLiveAdmissionScreenState extends ConsumerState<QuranLiveAdmissionScr
             timezone: _timezone,
           );
       if (mounted) {
-        context.pushReplacement('/quran-live/${widget.courseId}/subscribe/${admission.id}');
+        context.pushReplacement(kInAppPayments ? '/quran-live/${widget.courseId}/subscribe/${admission.id}' : '/quran-live/${widget.courseId}');
       }
     } on ApiException catch (e) {
       setState(() => _error = e.displayMessage);

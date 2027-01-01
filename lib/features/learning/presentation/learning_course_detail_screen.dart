@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/config/play_payments.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -255,7 +256,18 @@ class _LearningCourseDetailScreenState extends ConsumerState<LearningCourseDetai
               ),
           if (course.isEnrolled && detail.feeBlocksFinalTest) ...[
             const SizedBox(height: 12),
-            CertificateFeeCard(courseId: course.id, fee: detail.certificateFee!, onSubmitted: _reload),
+            if (kInAppPayments)
+              CertificateFeeCard(courseId: course.id, fee: detail.certificateFee!, onSubmitted: _reload)
+            else
+              // Google Play Payments policy: no certificate fee in the app.
+              Card(
+                color: Colors.amber.shade50,
+                child: ListTile(
+                  leading: const Text('🎓', style: TextStyle(fontSize: 24)),
+                  title: Text(AppLocalizations.of(context)!.learningCertificateOfficeTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(AppLocalizations.of(context)!.learningCertificateOfficeNote),
+                ),
+              ),
           ],
           if (detail.finalQuiz != null) ...[
             const SizedBox(height: 12),

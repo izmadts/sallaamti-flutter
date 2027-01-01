@@ -9,6 +9,8 @@ import '../../features/auth/presentation/otp_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/update_required_screen.dart';
+import '../../features/nikah/presentation/nikah_verification_info_screen.dart';
+import '../config/play_payments.dart';
 import '../update/app_version_checker.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/auth/state/auth_controller.dart';
@@ -223,6 +225,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/quran-live/:id/subscribe/:admissionId',
+        redirect: (context, state) => kInAppPayments ? null : '/quran-live/${state.pathParameters['id']}',
         builder: (context, state) => QuranLiveSubscribeScreen(
           courseId: int.parse(state.pathParameters['id']!),
           admissionId: int.parse(state.pathParameters['admissionId']!),
@@ -325,7 +328,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/nikah/wizard/step4', builder: (context, state) => const NikahStep4Screen()),
       GoRoute(path: '/nikah/wizard/step5', builder: (context, state) => const NikahStep5Screen()),
       GoRoute(path: '/nikah/wizard/review', builder: (context, state) => const NikahReviewScreen()),
-      GoRoute(path: '/nikah/payment', builder: (context, state) => const NikahPaymentScreen()),
+      // Google Play Payments policy: no fee screen in the app (core/config/play_payments.dart).
+      GoRoute(path: '/nikah/payment', builder: (context, state) => kInAppPayments ? const NikahPaymentScreen() : const NikahVerificationInfoScreen()),
       GoRoute(path: '/nikah/browse', builder: (context, state) => const NikahBrowseScreen()),
       GoRoute(
         path: '/nikah/interests',
@@ -341,6 +345,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/nikah/counselor/package',
+        redirect: (context, state) => kInAppPayments ? null : '/nikah',
         builder: (context, state) => NikahHirePackageScreen(beforeCounselor: state.uri.queryParameters['first'] == '1'),
       ),
       GoRoute(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/play_payments.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -702,7 +703,7 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
 
     final counselor = lead.counselor;
     final status = switch (lead.packagePaymentStatus) {
-      null => l10n.nikahChoosePackageToGetStarted,
+      null => kInAppPayments ? l10n.nikahChoosePackageToGetStarted : l10n.nikahCounselorActive,
       'submitted' => l10n.nikahPaymentUnderReview,
       'rejected' =>
         lead.packagePaymentRejectionReason ?? l10n.nikahPaymentNeedsAttention,
@@ -736,7 +737,7 @@ class _CounselorSectionState extends ConsumerState<_CounselorSection> {
           tooltip: l10n.nikahMessageTooltip,
           onPressed: () => context.push('/nikah/counselor/chat/${lead.id}'),
         ),
-        onTap: lead.packagePaymentStatus == null
+        onTap: lead.packagePaymentStatus == null && kInAppPayments
             ? () => context.push('/nikah/counselor/package')
             // Once engaged, tapping the card goes straight to the
             // counselor's proposed matches/consent requests — see

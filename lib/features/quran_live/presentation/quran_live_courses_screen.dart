@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/config/play_payments.dart';
 import '../../../core/theme/module_themes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/info_pill.dart';
@@ -165,7 +166,7 @@ class _CourseCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  RichText(
+                  if (!kInAppPayments) const SizedBox.shrink() else RichText(
                     text: TextSpan(
                       style: const TextStyle(color: Color(0xFFB8962E), fontSize: 15, fontWeight: FontWeight.w800),
                       children: [
