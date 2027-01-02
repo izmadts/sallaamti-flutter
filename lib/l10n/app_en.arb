@@ -1560,5 +1560,18 @@
   "deleteAccountConfirmMessage": "You can still bring it back by logging in within 30 days.",
   "deleteAccountButton": "Delete my account",
   "deleteAccountDoneTitle": "Account deleted",
-  "quranLiveFeeOfficeNote": "The Sallaamti team will contact you about the monthly fee."
+  "quranLiveFeeOfficeNote": "The Sallaamti team will contact you about the monthly fee.",
+  "counselingDescribeLabel": "Explain your problem in detail",
+  "counselingDescribeHelp": "What is happening, since when, who is involved and what you have tried. At least {min} words, in Urdu or English.",
+  "@counselingDescribeHelp": {
+    "placeholders": { "min": { "type": "int" } }
+  },
+  "counselingWordsCount": "{count} / {min} words",
+  "@counselingWordsCount": {
+    "placeholders": { "count": { "type": "int" }, "min": { "type": "int" } }
+  },
+  "counselingTooFewWordsError": "Please explain your problem in detail: at least {min} words (you wrote {count}).",
+  "@counselingTooFewWordsError": {
+    "placeholders": { "min": { "type": "int" }, "count": { "type": "int" } }
+  }
 }

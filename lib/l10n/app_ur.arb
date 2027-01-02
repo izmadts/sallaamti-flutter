@@ -1461,5 +1461,9 @@
   "deleteAccountConfirmMessage": "30 دن کے اندر لاگ اِن کر کے آپ اسے واپس لا سکتے ہیں۔",
   "deleteAccountButton": "میرا اکاؤنٹ ڈیلیٹ کریں",
   "deleteAccountDoneTitle": "اکاؤنٹ ڈیلیٹ ہو گیا",
-  "quranLiveFeeOfficeNote": "ماہانہ فیس کے بارے میں سلامتی کی ٹیم آپ سے رابطہ کرے گی۔"
+  "quranLiveFeeOfficeNote": "ماہانہ فیس کے بارے میں سلامتی کی ٹیم آپ سے رابطہ کرے گی۔",
+  "counselingDescribeLabel": "اپنا مسئلہ تفصیل سے بتائیں",
+  "counselingDescribeHelp": "کیا ہو رہا ہے، کب سے، کون شامل ہے اور آپ نے اب تک کیا کوشش کی۔ کم از کم {min} الفاظ، اردو یا انگریزی میں۔",
+  "counselingWordsCount": "{count} / {min} الفاظ",
+  "counselingTooFewWordsError": "براہ کرم اپنا مسئلہ تفصیل سے بتائیں: کم از کم {min} الفاظ (آپ نے {count} الفاظ لکھے)۔"
 }

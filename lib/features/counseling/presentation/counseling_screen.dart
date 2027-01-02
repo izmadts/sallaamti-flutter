@@ -49,6 +49,11 @@ class _CounselingScreenState extends ConsumerState<CounselingScreen> {
   String? _category;
   bool _isAnonymous = false;
   bool _isUrgent = false;
+
+  int get _minWords => _isUrgent ? 30 : 100;
+
+  static int _wordCount(String text) =>
+      text.trim().split(RegExp(r'[\s\u060C\u06D4,.!?؛]+')).where((w) => w.isNotEmpty).length;
   String? _contactMethod;
   int? _counselorId; // null = "Any Available"
   DateTime _date = DateTime.now();
@@ -188,8 +193,11 @@ class _CounselingScreenState extends ConsumerState<CounselingScreen> {
       setState(() => _submitError = l10n.counselingSubjectRequiredError);
       return;
     }
-    if (_descriptionController.text.trim().length < 20) {
-      setState(() => _submitError = l10n.counselingDescriptionTooShortError);
+    // Owner, 2 Jan 2027: the problem in at least 100 words (30 when urgent),
+    // the same as the server (App\Rules\MinWords).
+    final words = _wordCount(_descriptionController.text);
+    if (words < _minWords) {
+      setState(() => _submitError = l10n.counselingTooFewWordsError(_minWords, words));
       return;
     }
     if (!_hasOpenSlot && _preferredAt == null) {
@@ -336,10 +344,25 @@ class _CounselingScreenState extends ConsumerState<CounselingScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _descriptionController,
-            decoration: InputDecoration(labelText: l10n.tellUsMoreHint),
-            minLines: 3,
-            maxLines: 6,
+            decoration: InputDecoration(
+              labelText: l10n.counselingDescribeLabel,
+              helperText: l10n.counselingDescribeHelp(_minWords),
+              helperMaxLines: 3,
+              alignLabelWithHint: true,
+            ),
+            minLines: 6,
+            maxLines: 12,
+            onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: 4),
+          Builder(builder: (context) {
+            final words = _wordCount(_descriptionController.text);
+            final ok = words >= _minWords;
+            return Text(
+              '${l10n.counselingWordsCount(words, _minWords)}${ok ? '  ✓' : ''}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: ok ? const Color(0xFF059669) : const Color(0xFFB91C1C)),
+            );
+          }),
           const SizedBox(height: 8),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
