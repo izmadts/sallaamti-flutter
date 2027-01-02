@@ -26,13 +26,16 @@ String? normalizePhone(String? raw) {
   } else if (!hasPlus) {
     if (s.length == 11 && s.startsWith('03')) s = '92${s.substring(1)}';
     if (s.length == 10 && s.startsWith('3')) s = '92$s';
+    // Owner, 2 Jan 2027: without + or 00 only a Pakistani mobile is taken;
+    // "716210680" (03 left out) was saved as the foreign +716210680.
+    if (!s.startsWith('92')) return null;
   }
   if (s.startsWith('92')) {
     // Pakistani mobile: 92 + 3XX + 7 digits.
     return RegExp(r'^923\d{9}$').hasMatch(s) ? '0${s.substring(2)}' : null;
   }
-  // Other countries: E.164 allows 8 to 15 digits with the country code.
-  return (s.length >= 8 && s.length <= 15) ? '+$s' : null;
+  // Other countries: a country code (never 0) and 10 to 15 digits in all.
+  return (s.length >= 10 && s.length <= 15 && !s.startsWith('0')) ? '+$s' : null;
 }
 
 /// ۰۱۲۳ / ٠١٢٣ → 0123.

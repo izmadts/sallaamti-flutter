@@ -12,7 +12,9 @@ void main() {
     expect(normalizePhone('00971501234567'), '+971501234567');
   });
   test('wrong numbers are refused', () {
-    for (final v in ['abc', '0300123', '9212345', '']) {
+    // 2 Jan 2027: "716210680" (03 left out) and "0300782621" (a digit short)
+    // are not foreign numbers; abroad needs + or 00.
+    for (final v in ['abc', '0300123', '9212345', '', '716210680', '320638181', '0300782621', '447700900123', '+71621068']) {
       expect(normalizePhone(v), isNull, reason: v);
     }
   });
